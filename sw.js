@@ -1,0 +1,4 @@
+const C='recomp-v1';const F=["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "img/a1.webp", "img/a2.webp", "img/a3.webp", "img/a4.webp", "img/a5.webp", "img/a6h.webp", "img/a6t.webp", "img/a7.webp", "img/b1.webp", "img/b2.webp", "img/b3.webp", "img/b4.webp", "img/b5c.webp", "img/b5t.webp", "img/b7.webp"];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)));self.skipWaiting()});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))));self.clients.claim()});
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request).then(res=>{const cp=res.clone();caches.open(C).then(c=>c.put(e.request,cp));return res}).catch(()=>caches.match('index.html'))))});
