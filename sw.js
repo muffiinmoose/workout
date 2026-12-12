@@ -1,4 +1,4 @@
-const C='recomp-v4';
+const C='recomp-v5';
 const IDS=['a1','a2','a3','a4','a5','a6h','a6t','a7','b1','b2','b3','b4','b5c','b5t','b7'];
 const CORE=['./','index.html','foods.js','manifest.webmanifest','icon-192.png','icon-512.png',...IDS.map(i=>`img/${i}.webp`)];
 const LATER=IDS.map(i=>`anim/${i}.webp`);
