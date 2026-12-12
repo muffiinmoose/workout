@@ -1005,7 +1005,7 @@ window.addEventListener('resize',()=>show((location.hash||'#today').slice(1),tru
 /* ---------------- init ---------------- */
 renderToday();renderCI();renderFR();renderCoach();renderWorkouts();renderChart();renderHist();
 const first=(location.hash||'').slice(1);requestAnimationFrame(()=>show(ids.includes(first)?first:'today',true));
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
 </script>
 </body>
