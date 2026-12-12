@@ -137,6 +137,39 @@ button{cursor:pointer}
 .mini td,.mini th{padding:7px 6px;border-top:1px solid var(--line);text-align:left}
 .mini th{color:var(--mute);font-weight:500;font-size:13px;border-top:0}
 
+/* coach */
+.coach{border-left:5px solid var(--accent);display:grid;gap:6px}
+.coach .who{font:600 12px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.coach p{margin:0;font-size:15px}
+.wtin{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.wtin input{width:100%;min-height:50px;border:1px solid var(--line);border-radius:10px;background:var(--card2);padding:0 12px;font:500 22px Oswald,sans-serif}
+.wtin span{color:var(--mute);font-size:14px}
+.chipsel{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chipsel button{min-height:36px;padding:0 12px;border-radius:999px;border:1px dashed var(--line);background:none;font-size:13px;color:var(--mute)}
+/* guided workout */
+.go{position:fixed;inset:0;z-index:9;background:var(--bg);display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom))}
+.go[hidden]{display:none}
+.go .gh{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px}
+.go .gh button{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:20px}
+.go .gh .t{text-align:center;font-size:13px;color:var(--mute);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.go .pb{height:4px;border-radius:2px;background:var(--line);margin:10px 0 4px;overflow:hidden}
+.go .pb i{display:block;height:100%;background:var(--accent)}
+.go .gb{flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto}
+.go .gimg{width:100%;max-width:340px;max-height:34vh;aspect-ratio:1;object-fit:contain;margin:4px auto 0;border-radius:16px;background:#e6e9ee;display:block}
+.go h2{font-size:28px;text-align:center;margin-top:10px}
+.go .sub2{text-align:center;color:var(--mute);font-size:15px;margin:4px 0 0}
+.go .say{margin:10px auto 0;max-width:420px;text-align:center;font-size:15px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.go .step{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:8px;align-items:center;max-width:360px;width:100%;margin:12px auto 0}
+.go .step button{min-height:56px;border-radius:14px;border:1px solid var(--line);background:var(--card);font:500 28px Oswald,sans-serif}
+.go .step .v{text-align:center;font:500 40px Oswald,sans-serif;line-height:1}
+.go .step .v small{display:block;font:500 13px Inter,sans-serif;color:var(--mute)}
+.go .cta{margin-top:auto;padding-top:14px;display:grid;gap:8px}
+.go .cta .btn{min-height:60px;font-size:18px;border-radius:16px}
+.go .cta .lnk{background:none;border:0;color:var(--mute);min-height:40px;font-size:14px}
+.go .big{font:500 min(30vw,150px)/1 Oswald,sans-serif;text-align:center;margin-top:8vh;font-variant-numeric:tabular-nums}
+.go .ups{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px}
+.go .ups li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:15px}
+
 /* workouts tab */
 .seg{display:grid;grid-template-columns:1fr 1fr;background:#2a2d31;border-radius:12px;padding:4px;margin-top:14px}
 .seg button{min-height:40px;border:0;border-radius:9px;background:none;color:#c9c7c0;font-weight:600}
@@ -215,21 +248,20 @@ ul.pts{margin:0;padding-left:18px;display:grid;gap:6px}
 <p class="sub" id="tSub"></p>
 </div></header>
 <div class="wrap">
+<div class="sec" id="coachSec" hidden><div class="card coach" id="coach"></div></div>
+
 <div class="sec"><div class="card plan-card" id="planCard"></div></div>
 
-<div class="sec" id="ciSec"><h2 id="ciH">Pre-workout check-in</h2><div class="card ci" id="ciBox"></div></div>
-
-<div class="sec" id="sessionSec" hidden>
-<div class="sessionhd"><h2 id="sessionTitle" style="font-size:22px">Workout</h2><span class="prog" id="sessionProg"></span></div>
-<p class="note" id="sessionNote" style="margin:4px 0 10px"></p>
-<div class="list" id="sessionList"></div>
-</div>
+<div class="sec" id="ciSec"><h2 id="ciH">Check-in</h2><div class="card ci" id="ciBox"></div></div>
 
 <div class="sec" id="finSec" hidden><h2>Finisher</h2>
-<div class="card fin"><div><b id="finName"></b><div class="note" id="finDesc"></div></div><button class="btn" type="button" id="finGo">Start</button></div></div>
+<div class="card fin"><div><b id="finName"></b><div class="note" id="finDesc"></div></div><button class="btn ghost" type="button" id="finGo">Start</button></div></div>
 
-<div class="sec"><h2>Morning weight</h2>
-<div class="card wt"><input id="wIn" type="number" inputmode="decimal" step="0.1" min="120" max="400" placeholder="230.0" aria-label="Morning weight in pounds"><button class="btn" type="button" id="wSave">Save</button><div class="meta" id="wMeta">Weigh in after you wake up, before eating.</div></div></div>
+<div class="sec" id="sessionSec" hidden>
+<details class="fold" id="sessionFold"><summary><span id="sessionTitle">All exercises</span><span class="prog" id="sessionProg" style="margin-left:auto;margin-right:10px;font-family:Inter,sans-serif"></span></summary><div class="in">
+<p class="note" id="sessionNote" style="margin:0 0 10px"></p>
+<div class="list" id="sessionList"></div></div></details>
+</div>
 
 <div class="sec"><h2>Daily targets</h2>
 <div class="tiles">
@@ -339,6 +371,12 @@ ul.pts{margin:0;padding-left:18px;display:grid;gap:6px}
 <div class="hd"><h2 id="ivTitle">Bike sprints</h2><button class="x" type="button" id="ivClose" aria-label="Close timer">✕</button></div>
 <div class="mid"><div class="phase" id="ivPhase">Get ready</div><div class="big" id="ivBig">5</div><div class="what" id="ivWhat"></div><div class="nxt" id="ivNext"></div><div class="rounds" id="ivRounds"></div></div>
 <div class="ctl"><button class="d" type="button" id="ivDone" hidden>Done</button><button class="p" type="button" id="ivPause">Pause</button><button class="s" type="button" id="ivSkip">Skip</button></div>
+</div>
+
+<div class="go" id="go" hidden role="dialog" aria-modal="true" aria-label="Guided workout">
+<div class="gh"><button type="button" id="goBack" aria-label="Back">←</button><div class="t" id="goT">Workout</div><button type="button" id="goX" aria-label="Close">✕</button></div>
+<div class="pb"><i id="goBar"></i></div>
+<div class="gb" id="goBody"></div>
 </div>
 
 <div class="toast" id="toast" hidden></div>
@@ -498,30 +536,39 @@ function syncAll(id){
 
 /* ---------------- today ---------------- */
 const tp=dayPlan(today);
+let SESSION={wo:null,n:3,fin:null};
 function renderToday(){
   const pre=today<START,post=today>END;
   document.getElementById('tEyebrow').textContent=pre?'Program starts Mon, Dec 14':post?'Program complete':`Week ${WK} of 13${tp.dl?' · deload':''}`;
   document.getElementById('tTitle').textContent=`${DAY[DOW]}, ${fmtD(today)}`;
   const pc=document.getElementById('planCard');
   let wo=tp.wo,fin=tp.fin,nsets=setsFor(Math.max(1,WK));
-  if(pre){pc.innerHTML=`<h3>Starts Monday</h3><p>Week 1 opens with Workout A and bike sprints. Preview it below, and log your weight this week to set your starting point.</p>`;wo='A';fin='sprints';nsets=2}
-  else if(post){pc.innerHTML=`<h3>13 weeks done</h3><p>Weigh in, build your last check-in on the Progress tab, and send it to Claude for the next phase.</p>`;wo=null;fin=null}
-  else if(wo){pc.innerHTML=`<h3>${esc(tp.t)}</h3><p>${nsets} sets each${tp.dl?' (deload week: half the sets, no HIIT)':''}. Warm up with 5 min of easy rowing.${fin?` Then ${HIIT[fin].n.toLowerCase()}.`:''}</p>`}
+  if(pre){wo='A';fin='sprints';nsets=2}
+  if(post){wo=null;fin=null}
+  SESSION={wo,n:nsets,fin};
+  const ids=wo?W[wo].flat():[];const L=S.logs[TK]||{};
+  const exDone=ids.filter(id=>(L[id]||[]).filter(Boolean).length>=nsets).length;const started=ids.some(id=>(L[id]||[]).some(Boolean));
+  const allDone=wo&&exDone===ids.length;
+  if(pre)pc.innerHTML=`<h3>Starts Monday</h3><p>Week 1 opens with Workout A and bike sprints. You can try the walkthrough now; anything you log counts as practice.</p><button class="btn" type="button" data-start>Try Workout A</button>`;
+  else if(post)pc.innerHTML=`<h3>13 weeks done</h3><p>Weigh in, build your last check-in on the Progress tab, and send it to Claude for the next phase.</p>`;
+  else if(wo)pc.innerHTML=allDone?`<h3>${esc(tp.t)} ✓</h3><p>All ${ids.length} exercises logged.${fin?` Finisher: ${HIIT[fin].n.toLowerCase()}.`:''}</p>${fin?`<button class="btn" type="button" id="pcFin">Start ${esc(HIIT[fin].n.toLowerCase())}</button>`:''}`
+    :`<h3>${esc(tp.t)}</h3><p>${nsets} sets each${tp.dl?' (deload week)':''}. 5 min easy row first.${fin?` Then ${HIIT[fin].n.toLowerCase()}.`:''}${started?` ${exDone} of ${ids.length} done.`:''}</p><button class="btn" type="button" data-start>${started?'Resume':'Start'} Workout ${wo}</button>`;
   else pc.innerHTML=`<h3>${esc(tp.t)}</h3><p>${esc(tp.txt)}</p>`;
-  if(!pre&&!post&&DOW===0&&WK>1)pc.innerHTML+=`<button class="btn" type="button" data-go="progress">Monday check-in</button>`;
-  document.getElementById('tSub').textContent=pre?'Get ready: weigh in each morning this week.':(wo?'Tap an exercise to log sets. Leave a box empty to repeat last time.':'Recovery counts. Hit your steps and protein.');
+  const pf=document.getElementById('pcFin');if(pf)pf.onclick=()=>runInterval(HIIT[fin],{lead:10});
+  if(!pre&&!post&&DOW===0&&WK>1)pc.innerHTML+=`<button class="btn" type="button" data-go="progress" style="margin-left:8px">Monday summary</button>`;
+  document.getElementById('tSub').textContent=pre?'Weigh in every morning this week.':(wo?'Check in, then hit Start. The app walks you through every set.':'Recovery day. Hit your steps and protein.');
   document.getElementById('kcal').textContent=(tp.kc||1800).toLocaleString();
   const ss=document.getElementById('sessionSec');
-  if(wo){ss.hidden=false;document.getElementById('sessionTitle').textContent=`Workout ${wo}`;
-    document.getElementById('sessionNote').textContent=pre?'Preview for Monday.':(wo==='A'?'Squat, chest press, row, push-ups, delts, arms, plank.':'Deadlift, press, pulldown, row, arms, delts, abs.');
+  if(wo){ss.hidden=false;document.getElementById('sessionTitle').textContent=`All exercises · Workout ${wo}`;
+    document.getElementById('sessionNote').textContent='Use this to look ahead or log by hand. Start runs the same thing one set at a time.';
     renderList(document.getElementById('sessionList'),wo,'t-',nsets);ss.dataset.wo=wo;ss.dataset.n=nsets}
   else ss.hidden=true;
-  const fs=document.getElementById('finSec');
-  if(fin){fs.hidden=false;document.getElementById('finName').textContent=HIIT[fin].n;document.getElementById('finDesc').textContent=HIIT[fin].d;document.getElementById('finGo').onclick=()=>runInterval(HIIT[fin],{lead:10})}
-  else if(tp.nofin&&wo&&!pre){fs.hidden=false;document.getElementById('finName').textContent='No finisher yet';document.getElementById('finDesc').textContent=tp.nofin;document.getElementById('finGo').hidden=true}
-  else fs.hidden=true;
-  sessionProg();renderWeightMeta();
+  document.getElementById('finSec').hidden=true;
+  sessionProg();
 }
+document.addEventListener('click',e=>{const b=e.target.closest('[data-start]');if(!b)return;
+  if(!S.checks[TK]&&today>=START){ciThenStart=true;ciOpen=true;CI=ciDraft();renderCI();document.getElementById('ciSec').scrollIntoView({behavior:'smooth',block:'start'})}
+  else startGuided()});
 function sessionProg(){
   const ss=document.getElementById('sessionSec');if(ss.hidden)return;
   const ids=W[ss.dataset.wo].flat(),n=+ss.dataset.n;const L=S.logs[TK]||{};
@@ -529,21 +576,12 @@ function sessionProg(){
   document.getElementById('sessionProg').textContent=`${done} of ${ids.length} done`;
 }
 
-/* ---------------- daily check-in ---------------- */
+/* ---------------- daily check-in (weight + food + energy + body) ---------------- */
 const YK=key(addDays(today,-1));
 const fmtN=n=>Math.round(n).toLocaleString();
-const Q={
-  water:{l:'Water yesterday',o:[['low','Under 64 oz'],['ok','64–100 oz'],['high','100+ oz']]},
-  sore:{l:'Soreness',o:[['none','None'],['mild','Mild'],['very','Very sore']]},
-  areas:{l:'Where?',multi:true,o:[['legs','Legs'],['glutes','Glutes'],['back','Back'],['chest','Chest'],['shoulders','Shoulders'],['arms','Arms'],['core','Core']]},
-  pain:{l:'Any pain or a tweak? (not normal soreness)',o:[['no','No'],['yes','Yes']]},
-  hunger:{l:'Hunger yesterday',o:[['low','Low'],['normal','Normal'],['high','High']]},
-  last:{l:'Last time you ate',o:[['lt2','Under 2 h ago'],['2to4','2–4 h ago'],['gt4','4+ h (fasted)']]}
-};
-let CI=null;   // draft
-let ciOpen=false;
-function ciDraft(){const c=S.checks[TK];return c?JSON.parse(JSON.stringify(c)):{food:{text:'',items:[],unknown:[],edits:{},unk:{}},water:null,energy:null,sore:null,areas:[],pain:null,painWhere:'',hunger:null,last:null,note:''}}
-function optsHTML(k){const q=Q[k];return `<div class="opts" role="group" aria-label="${esc(q.l)}">${q.o.map(([v,l])=>`<button type="button" data-q="${k}" data-v="${v}" aria-pressed="${q.multi?(CI[k]||[]).includes(v):CI[k]===v}">${esc(l)}</button>`).join('')}</div>`}
+let CI=null,ciOpen=false,ciThenStart=false;
+function blankFood(){return{text:'',items:[],unknown:[],edits:{},unk:{}}}
+function ciDraft(){const c=S.checks[TK];return c?JSON.parse(JSON.stringify(c)):{food:blankFood(),energy:null,body:null,painWhere:''}}
 function foodTotals(f){
   let kcal=0,p=0,alc=0;
   (f.items||[]).forEach((x,i)=>{const e=f.edits&&f.edits[i];kcal+=(e!=null&&e!=='')?+e:x.kcal;p+=x.p;alc+=x.alc||0});
@@ -557,79 +595,207 @@ function foodHTML(f){
     f.unknown.map((u,i)=>`<div class="fr unk"><div class="nm"><b>${esc(u)}</b> <span>not in the list · type calories</span></div><input type="number" inputmode="numeric" data-fu="${i}" value="${f.unk&&f.unk[i]||''}" placeholder="kcal" aria-label="Calories for ${esc(u)}"></div>`).join('')+
     `<div class="tot"><b>≈ ${fmtN(t.kcal)} kcal · ${fmtN(t.p)} g protein</b><span>target ${fmtN(tk)} · 160 g</span></div></div>`;
 }
+function recentLines(){
+  const out=[];Object.keys(S.checks).sort().reverse().forEach(k=>{if(k===TK)return;(S.checks[k].food&&S.checks[k].food.text||'').split(/\n|;/).map(x=>x.trim()).filter(x=>x.length>2).forEach(l=>{if(out.length<5&&!out.includes(l))out.push(l)})});return out;
+}
 function ciTips(c){
   const out=[];const f=c.food||{};const has=(f.items||[]).length||(f.unknown||[]).length;
   if(has){const t=foodTotals(f);const tk=dayPlan(parse(YK)).kc||1800;
-    if(t.kcal<1500)out.push(['bad',`About ${fmtN(t.kcal)} kcal yesterday, well under 1,800. Eat a full meal today. Going this low costs muscle.`]);
-    else if(t.kcal>tk+400)out.push(['warn',`About ${fmtN(t.kcal-tk)} kcal over yesterday's target. Fine once in a while. Stay on plan today.`]);
+    if(t.kcal<1500)out.push(['bad',`About ${fmtN(t.kcal)} kcal yesterday. That's too low: eat a full meal today so you keep your muscle.`]);
+    else if(t.kcal>tk+400)out.push(['warn',`About ${fmtN(t.kcal-tk)} over yesterday. One day doesn't matter. Back on plan today.`]);
     else out.push(['',`Calories on target yesterday (≈ ${fmtN(t.kcal)}).`]);
-    if(t.p<130)out.push(['warn',`Protein was low (≈ ${fmtN(t.p)} g). Add a shake or eggs today to get to 160 g.`]);
-    if(t.alc>=3)out.push(['warn',`${Math.round(t.alc)} drinks yesterday. Recovery takes a hit, so keep today's finisher easy.`]);
+    if(t.p<130)out.push(['warn',`Protein was ≈ ${fmtN(t.p)} g. Get a shake or eggs in early today.`]);
+    if(t.alc>=3)out.push(['warn',`${Math.round(t.alc)} drinks yesterday. Keep today's finisher easy.`]);
   }
-  if(c.water==='low')out.push(['warn','Low on water. Drink 16–20 oz before you start.']);
-  if(c.pain==='yes')out.push(['bad',`Pain${c.painWhere?` (${c.painWhere})`:''}: skip or lighten anything that hurts, and mention it at Monday's check-in.`]);
-  if((c.energy&&c.energy<=2)||c.sore==='very')out.push(['warn',"Low energy or very sore: use last time's weights, stop 2–3 reps short, and skip the finisher if you're dragging."]);
-  else if(c.energy>=4&&c.sore!=='very'&&c.pain!=='yes')out.push(['','Good day to push: go for the top of the rep range.']);
-  if(c.last==='gt4'&&c.energy&&c.energy<=3)out.push(['warn','Training fasted on low energy: a protein shake 30–60 min before can help.']);
-  if(c.hunger==='high'&&has&&foodTotals(f).kcal<1900)out.push(['','Hungry yesterday: lean on protein and vegetables rather than cutting more.']);
+  if(c.body==='pain')out.push(['bad',`Pain${c.painWhere?` (${c.painWhere})`:''}: skip anything that hurts. Tell Claude Monday.`]);
+  if((c.energy&&c.energy<=2)||c.body==='sore')out.push(['warn',"Low energy or sore: same weights as last time, stop 2–3 reps short."]);
+  else if(c.energy>=4&&c.body==='good')out.push(['','Feeling good. Push for the top of the rep range today.']);
   return out;
 }
 function renderCI(){
-  const sec=document.getElementById('ciSec'),box=document.getElementById('ciBox');
-  const lift=!!tp.wo&&today>=START&&today<=END;
-  document.getElementById('ciH').textContent=lift?'Pre-workout check-in':'Daily check-in';
+  const box=document.getElementById('ciBox');
+  const lift=!!SESSION.wo&&today<=END;
+  document.getElementById('ciH').textContent=S.checks[TK]?'Check-in':lift?'Check-in, then lift':'Daily check-in';
   const done=S.checks[TK];
   if(done&&!ciOpen){
     const t=foodTotals(done.food||{});const hasF=(done.food.items||[]).length||(done.food.unknown||[]).length;
-    box.innerHTML=`<div class="sessionhd"><h3>Checked in</h3><button class="btn ghost" type="button" id="ciEdit">Edit</button></div>
-<div class="cisum"><div class="tile"><small>Yesterday</small><b>${hasF?'≈ '+fmtN(t.kcal):'–'}</b></div><div class="tile"><small>Protein</small><b>${hasF?fmtN(t.p)+' g':'–'}</b></div><div class="tile"><small>Energy</small><b>${done.energy?done.energy+'/5':'–'}</b></div></div>
+    box.innerHTML=`<div class="sessionhd"><h3>Checked in ✓</h3><button class="btn ghost" type="button" id="ciEdit" style="min-height:38px">Edit</button></div>
+<div class="cisum"><div class="tile"><small>Weight</small><b>${S.weights[TK]||'–'}</b></div><div class="tile"><small>Ate yesterday</small><b>${hasF?'≈ '+fmtN(t.kcal):'–'}</b></div><div class="tile"><small>Protein</small><b>${hasF?fmtN(t.p)+' g':'–'}</b></div></div>
 <ul class="tips">${ciTips(done).map(([c,t])=>`<li class="${c}">${esc(t)}</li>`).join('')}</ul>`;
     document.getElementById('ciEdit').onclick=()=>{ciOpen=true;CI=ciDraft();renderCI()};return}
   if(!ciOpen){
-    box.innerHTML=`<p style="margin:0">${lift?'One minute before you lift: what you ate yesterday and how you feel today. Your Garmin already covers sleep and heart rate.':"Log yesterday's food so the weekly calorie average is complete. Takes a minute."}</p><div class="acts"><button class="btn" type="button" id="ciStart">${lift?'Start check-in':"Log yesterday's food"}</button></div>`;
+    box.innerHTML=`<p style="margin:0">Weight, what you ate yesterday, how you feel. 30 seconds.</p><div class="acts"><button class="btn" type="button" id="ciStart">Check in</button></div>`;
     document.getElementById('ciStart').onclick=()=>{ciOpen=true;CI=ciDraft();renderCI()};return}
-  const f=CI.food;
+  const f=CI.food;const prevW=Object.keys(S.weights).filter(k=>k<TK).sort().pop();
+  const same=S.checks[YK]&&S.checks[YK].food&&S.checks[YK].food.text;
+  const rec=recentLines();
   box.innerHTML=`
-<div class="q"><label for="ciFood">What did you eat yesterday? <span class="hintx">Type it however you like, with amounts if you know them.</span></label>
-<textarea id="ciFood" placeholder="e.g. 3 eggs and toast, 8oz chicken with rice, protein shake, ribeye and a baked potato, 2 beers">${esc(f.text||'')}</textarea>
+<div class="q" style="margin-top:0"><label for="ciW">Morning weight</label><div class="wtin"><input id="ciW" type="number" inputmode="decimal" step="0.1" value="${S.weights[TK]||''}" placeholder="${prevW?S.weights[prevW]:'230.0'}"><span>lb</span></div></div>
+<div class="q"><label for="ciFood">What did you eat yesterday? <span class="hintx">Type it any way. The mic on your keyboard works too.</span></label>
+<textarea id="ciFood" placeholder="e.g. 3 eggs and toast, 8oz chicken with rice, protein shake, 2 beers">${esc(f.text||'')}</textarea>
+${same||rec.length?`<div class="chipsel">${same?'<button type="button" data-same>Same as the day before</button>':''}${rec.map(l=>`<button type="button" data-add="${esc(l)}">+ ${esc(l.length>28?l.slice(0,27)+'…':l)}</button>`).join('')}</div>`:''}
 <div id="ciFoodOut">${foodHTML(f)}</div></div>
-<div class="q"><span class="lbl">${Q.water.l}</span>${optsHTML('water')}</div>
 <div class="q"><span class="lbl">Energy right now</span><div class="scale" role="group" aria-label="Energy right now">${[['1','Drained'],['2','Low'],['3','OK'],['4','Good'],['5','Great']].map(([v,l])=>`<button type="button" data-e="${v}" aria-pressed="${String(CI.energy)===v}">${v}<small>${l}</small></button>`).join('')}</div></div>
-<div class="q"><span class="lbl">${Q.sore.l}</span>${optsHTML('sore')}${CI.sore&&CI.sore!=='none'?`<div style="margin-top:8px">${optsHTML('areas')}</div>`:''}</div>
-<div class="q"><span class="lbl">${Q.pain.l}</span>${optsHTML('pain')}${CI.pain==='yes'?`<input id="ciPain" type="text" value="${esc(CI.painWhere||'')}" placeholder="Where, and what it feels like" style="margin-top:8px;width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card2);padding:0 12px">`:''}</div>
-<div class="q"><span class="lbl">${Q.hunger.l}</span>${optsHTML('hunger')}</div>
-${lift?`<div class="q"><span class="lbl">${Q.last.l}</span>${optsHTML('last')}</div>`:''}
-<div class="q"><label for="ciNote">Anything else? <span class="hintx">Optional</span></label><textarea id="ciNote" style="min-height:60px" placeholder="Stress, travel, a long day on the job">${esc(CI.note||'')}</textarea></div>
-<div class="acts"><button class="btn" type="button" id="ciSave">Save check-in</button>${S.checks[TK]?'<button class="btn ghost" type="button" id="ciCancel">Cancel</button>':'<button class="btn ghost" type="button" id="ciLater">Later</button>'}</div>`;
+<div class="q"><span class="lbl">Body</span><div class="opts" role="group" aria-label="Body">${[['good','Feeling good'],['sore','Sore'],['pain','Something hurts']].map(([v,l])=>`<button type="button" data-b="${v}" aria-pressed="${CI.body===v}">${l}</button>`).join('')}</div>
+${CI.body==='pain'?`<input id="ciPain" type="text" value="${esc(CI.painWhere||'')}" placeholder="Where?" style="margin-top:8px;width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card2);padding:0 12px">`:''}</div>
+<div class="acts"><button class="btn" type="button" id="ciSave">${ciThenStart?`Save and start Workout ${SESSION.wo}`:'Save'}</button><button class="btn ghost" type="button" id="ciLater" style="flex:0 0 auto">${ciThenStart?'Skip':'Later'}</button></div>`;
   const ta=document.getElementById('ciFood');let deb;
-  ta.addEventListener('input',()=>{clearTimeout(deb);deb=setTimeout(()=>{const r=estimateFood(ta.value);CI.food={text:ta.value,items:r.items,unknown:r.unknown,edits:{},unk:{}};document.getElementById('ciFoodOut').innerHTML=foodHTML(CI.food)},500)});
+  const est=()=>{const r=estimateFood(ta.value);CI.food={text:ta.value,items:r.items,unknown:r.unknown,edits:{},unk:{}};document.getElementById('ciFoodOut').innerHTML=foodHTML(CI.food)};
+  ta.addEventListener('input',()=>{clearTimeout(deb);deb=setTimeout(est,450)});
+  box.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{ta.value=(ta.value.trim()?ta.value.trim()+'\n':'')+b.dataset.add;est()});
+  const sb=box.querySelector('[data-same]');if(sb)sb.onclick=()=>{ta.value=same;est()};
   document.getElementById('ciSave').onclick=saveCI;
-  const cl=document.getElementById('ciCancel')||document.getElementById('ciLater');cl.onclick=()=>{ciOpen=false;renderCI()};
+  document.getElementById('ciLater').onclick=()=>{ciOpen=false;const go=ciThenStart;ciThenStart=false;renderCI();if(go)startGuided()};
+}
+function syncCIFields(){
+  const ta=document.getElementById('ciFood');if(ta&&ta.value!==CI.food.text){const r=estimateFood(ta.value);const ed=CI.food;CI.food={text:ta.value,items:r.items,unknown:r.unknown,edits:{},unk:{}}}
+  const pw=document.getElementById('ciPain');if(pw)CI.painWhere=pw.value.trim();
+  const w=document.getElementById('ciW');if(w)CI._w=w.value;
 }
 function saveCI(){
-  const ta=document.getElementById('ciFood');
-  if(ta&&ta.value!==CI.food.text){const r=estimateFood(ta.value);const keep=CI.food;CI.food={text:ta.value,items:r.items,unknown:r.unknown,edits:{},unk:{}}}
-  const pw=document.getElementById('ciPain');if(pw)CI.painWhere=pw.value.trim();
-  CI.note=(document.getElementById('ciNote')||{value:''}).value.trim();
+  syncCIFields();
+  const wv=parseFloat(CI._w);if(wv>=120&&wv<=400)S.weights[TK]=Math.round(wv*10)/10;delete CI._w;
   CI.foodDay=YK;const t=foodTotals(CI.food);CI.kcal=t.kcal;CI.p=t.p;CI.alc=t.alc;
-  S.checks[TK]=CI;save();ciOpen=false;renderCI();renderFR();toast('Check-in saved');
-  document.getElementById('ciSec').scrollIntoView({behavior:'smooth',block:'start'});
+  CI.sore=CI.body==='sore'?'mild':'none';CI.pain=CI.body==='pain'?'yes':'no';
+  S.checks[TK]=CI;save();ciOpen=false;renderCI();renderFR();renderChart();renderCoach();
+  if(ciThenStart){ciThenStart=false;startGuided()}else toast('Checked in');
 }
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-q]');
-  if(b&&CI){const k=b.dataset.q,v=b.dataset.v;
-    if(Q[k].multi){const a=CI[k]||[];CI[k]=a.includes(v)?a.filter(x=>x!==v):[...a,v]}else CI[k]=CI[k]===v?null:v;
-    const keepFood=document.getElementById('ciFood').value;const keepNote=(document.getElementById('ciNote')||{}).value;const pw=document.getElementById('ciPain');if(pw)CI.painWhere=pw.value;
-    if(keepFood!==CI.food.text){const r=estimateFood(keepFood);CI.food={text:keepFood,items:r.items,unknown:r.unknown,edits:{},unk:{}}}
-    CI.note=keepNote||'';renderCI();return}
   const en=e.target.closest('[data-e]');
-  if(en&&CI){CI.energy=CI.energy===+en.dataset.e?null:+en.dataset.e;document.querySelectorAll('[data-e]').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.e===CI.energy)));return}
+  if(en&&CI&&ciOpen){CI.energy=CI.energy===+en.dataset.e?null:+en.dataset.e;document.querySelectorAll('[data-e]').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.e===CI.energy)));return}
+  const bb=e.target.closest('[data-b]');
+  if(bb&&CI&&ciOpen){syncCIFields();CI.body=CI.body===bb.dataset.b?null:bb.dataset.b;const w=CI._w;renderCI();if(w!=null)document.getElementById('ciW').value=w;return}
 });
 document.addEventListener('input',e=>{
-  const t=e.target;if(!CI)return;
-  if(t.dataset.fe!=null){CI.food.edits[t.dataset.fe]=t.value;const tot=document.querySelector('#ciFoodOut .tot b');const x=foodTotals(CI.food);if(tot)tot.textContent=`≈ ${fmtN(x.kcal)} kcal · ${fmtN(x.p)} g protein`}
-  if(t.dataset.fu!=null){CI.food.unk[t.dataset.fu]=t.value;const tot=document.querySelector('#ciFoodOut .tot b');const x=foodTotals(CI.food);if(tot)tot.textContent=`≈ ${fmtN(x.kcal)} kcal · ${fmtN(x.p)} g protein`}
+  const t=e.target;if(!CI||!ciOpen)return;
+  if(t.dataset.fe!=null||t.dataset.fu!=null){if(t.dataset.fe!=null)CI.food.edits[t.dataset.fe]=t.value;else CI.food.unk[t.dataset.fu]=t.value;
+    const tot=document.querySelector('#ciFoodOut .tot b');const x=foodTotals(CI.food);if(tot)tot.textContent=`≈ ${fmtN(x.kcal)} kcal · ${fmtN(x.p)} g protein`}
 });
+
+/* ---------------- coach ---------------- */
+function liftDone(k){return !!(S.logs[k]&&Object.values(S.logs[k]).some(a=>a&&a.some(Boolean)))}
+function renderCoach(){
+  const L=[];
+  if(today<START){const n=Object.keys(S.weights).length;
+    L.push(n?`${n} weigh-in${n>1?'s':''} logged before day one. Keep stepping on the scale every morning.`:'We start Monday. Weigh in every morning until then so we have a real starting number.')}
+  else if(today<=END){
+    const mon=addDays(today,-DOW);const missed=[];let done=0,due=0;
+    [0,2,4].forEach(d=>{const day=addDays(mon,d);if(day>today)return;const k=key(day);
+      if(day<today){due++;if(liftDone(k))done++;else missed.push(DAY[d])}else if(liftDone(k)){due++;done++}});
+    if(missed.length)L.push(`You skipped ${missed.join(' and ')}. ${SESSION.wo?"Today's workout gets you back on track.":"Make it up today: open Workouts and run it."}`);
+    else if(due&&done===due)L.push(`${done} for ${due} on workouts this week. Keep it rolling.`);
+    const wk=[...Array(7)].map((_,i)=>key(addDays(today,-i))).filter(k=>S.weights[k]).length;
+    if(today>=addDays(START,3)&&wk<4)L.push(`Only ${wk} weigh-in${wk===1?'':'s'} in the last 7 days. Every morning, before you eat.`);
+    const lowP=[0,1].map(i=>S.checks[key(addDays(today,-i))]).filter(c=>c&&((c.food.items||[]).length)&&c.p<130).length;
+    if(lowP>=2)L.push("Protein has been under 130 g two days running. Have a shake with your first meal.");
+    const a=avg7(TK);if(a&&today>=addDays(START,7)){const d=a-target(today);
+      if(d>2)L.push(`You're ${d.toFixed(1)} lb behind pace. Log every bite this week and add steps.`);
+      else if(d<-1.5)L.push(`${(-d).toFixed(1)} lb ahead of pace. Don't cut deeper. Protect the muscle.`)}
+  }
+  const sec=document.getElementById('coachSec');
+  if(!L.length){sec.hidden=true;return}
+  sec.hidden=false;document.getElementById('coach').innerHTML=`<div class="who">Coach</div>${L.slice(0,2).map(x=>`<p>${esc(x)}</p>`).join('')}`;
+}
+
+/* ---------------- guided workout ---------------- */
+const FIRSTW={a1:45,a2:50,a3:50,a5:10,a6h:20,a6t:20,b1:25,b2:20,b3:50,b5c:20,b5t:30};
+const G={steps:[],i:0,mode:'set',v:{},rest:{end:0,total:0},iv:null,hold:null};
+function buildSteps(wo,n){const st=[];W[wo].forEach(g=>{for(let s=0;s<n;s++)g.forEach(id=>st.push({id,s}))});return st}
+function stepDone(st){const a=(S.logs[TK]||{})[st.id]||[];return !!a[st.s]}
+function upgrade(id){const e=EX[id],p=prevSession(id,TK);if(!p||!e.rng)return false;const d=p.sets.filter(Boolean);return d.length>=Math.min(SESSION.n,p.sets.length)&&d.every(x=>x.r>=e.rng[1])}
+function defaults(st){
+  const e=EX[st.id],cur=(S.logs[TK]||{})[st.id]||[],p=prevSession(st.id,TK);
+  const prevThis=cur.slice(0,st.s).filter(Boolean).pop();const last=p&&(p.sets[st.s]||p.sets.filter(Boolean).pop());const up=upgrade(st.id);
+  if(cur[st.s])return{w:cur[st.s].w,r:cur[st.s].r};
+  let w=prevThis?prevThis.w:last?last.w+(up&&e.k==='w'?5:0):(FIRSTW[st.id]||0);
+  let r;
+  if(e.k==='t'){const best=p?Math.max(...p.sets.filter(Boolean).map(x=>x.r)):0;r=best?(up?best+5:best):e.rng[0]}
+  else r=prevThis?prevThis.r:last?(up&&e.k==='w'?e.rng[0]:last.r):(e.rng?e.rng[1]:10);
+  return{w,r};
+}
+function sayFor(st){
+  const e=EX[st.id],p=prevSession(st.id,TK),cur=(S.logs[TK]||{})[st.id]||[];
+  const prevThis=cur.slice(0,st.s).filter(Boolean).pop();const last=st.s===SESSION.n-1;
+  if(st.s===0){
+    if(!p)return e.k==='w'?'First time. Pick a weight you could do 2 more reps with.':'First time. Get a clean baseline.';
+    if(upgrade(st.id))return e.k==='w'?`You hit the top of the range last time. Up 5 lb today.`:e.k==='t'?'You owned this last time. Add 5 seconds.':'You hit the top last time. Make it harder today.';
+    return `Last time: ${p.sets.filter(Boolean).map(x=>fmtSet(e,x)).join(', ')}. Match it or beat it.`}
+  if(last)return `Last set. Leave 1–2 reps in the tank${prevThis?`, and beat ${prevThis.r}`:''}.`;
+  if(e.k==='t')return 'Hips level, squeeze your glutes. Hold it.';
+  return prevThis?`Same weight. Match ${prevThis.r}.`:'Keep it clean.';
+}
+function startGuided(){
+  stopRest();G.steps=buildSteps(SESSION.wo,SESSION.n);G.i=G.steps.findIndex(s=>!stepDone(s));if(G.i<0){G.i=G.steps.length}
+  G.mode=G.i>=G.steps.length?'done':'set';G.v={};document.getElementById('go').hidden=false;document.body.style.overflow='hidden';wake(true);paintG();
+}
+function closeG(){clearInterval(G.iv);clearInterval(G.hold);document.getElementById('go').hidden=true;document.body.style.overflow='';wake(false);renderToday();renderCoach();renderHist()}
+function paintG(){
+  clearInterval(G.iv);const body=document.getElementById('goBody');const tot=G.steps.length,dn=G.steps.filter(stepDone).length;
+  document.getElementById('goBar').style.width=`${100*dn/tot}%`;
+  const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(G.mode==='set'){
+    const st=G.steps[G.i],e=EX[st.id];if(!G.v.w&&G.v.w!==0){Object.assign(G.v,defaults(st))}
+    const exNo=[...new Set(G.steps.map(s=>s.id))].indexOf(st.id)+1,exTot=new Set(G.steps.map(s=>s.id)).size;
+    document.getElementById('goT').textContent=`Workout ${SESSION.wo} · ${exNo} of ${exTot}`;
+    const rng=e.k==='t'?`${e.rng[0]}–${e.rng[1]} sec`:e.rng?`${e.rng[0]}–${e.rng[1]} reps`:'1–2 short of failure';
+    body.innerHTML=`<img class="gimg" src="${rm?`img/${st.id}.webp`:`anim/${st.id}.webp`}" alt="${esc(e.n)}">
+<h2>${esc(e.n)}</h2><p class="sub2">Set ${st.s+1} of ${SESSION.n} · ${rng}</p><div class="say">${esc(sayFor(st))}</div>
+${e.k==='w'?`<div class="step"><button type="button" data-g="w-">−</button><div class="v">${G.v.w}<small>lb</small></div><button type="button" data-g="w+">+</button></div>`:''}
+<div class="step"><button type="button" data-g="r-">−</button><div class="v">${G.v.r}<small>${e.k==='t'?'seconds':'reps'}</small></div><button type="button" data-g="r+">+</button></div>
+<div class="cta">${e.k==='t'?`<button class="btn" type="button" data-g="hold">Start ${G.v.r} sec hold</button><button class="lnk" type="button" data-g="done">Already did it · log ${G.v.r} sec</button>`:`<button class="btn" type="button" data-g="done">Done · log set</button>`}<button class="lnk" type="button" data-g="skip">Skip this exercise</button></div>`;
+  }else if(G.mode==='hold'){
+    const st=G.steps[G.i];document.getElementById('goT').textContent='Hold';
+    body.innerHTML=`<div class="big" id="gHold">${G.v.r}</div><p class="sub2">${esc(EX[st.id].n)} · squeeze your glutes</p><div class="cta"><button class="btn ghost" type="button" data-g="holdstop">Stop early and log it</button></div>`;
+    const end=Date.now()+G.v.r*1000;G.holdStart=Date.now();G.hold=setInterval(()=>{const l=Math.ceil((end-Date.now())/1000);const el=document.getElementById('gHold');if(el)el.textContent=Math.max(l,0);if(l<=3&&l>0&&G.lastBeep!==l){beep(660,.08,.15);G.lastBeep=l}if(l<=0){clearInterval(G.hold);beep(1047,.3);if(navigator.vibrate)navigator.vibrate([200,80,200]);logG()}},200);
+  }else if(G.mode==='rest'){
+    const nx=G.steps[G.i],e=EX[nx.id],d=defaults(nx);document.getElementById('goT').textContent='Rest';
+    body.innerHTML=`<div class="big" id="gRest"></div><p class="sub2">Next: ${esc(e.n)} · set ${nx.s+1}${e.k==='w'?` · ${d.w} lb × ${d.r}`:e.k==='t'?` · ${d.r} sec`:` · ${d.r} reps`}</p>
+<div class="cta"><button class="btn ghost" type="button" data-g="add">+15 sec</button><button class="btn" type="button" data-g="next">Skip rest</button></div>`;
+    const tick=()=>{const l=Math.ceil((G.rest.end-Date.now())/1000);const el=document.getElementById('gRest');if(el)el.textContent=l>0?`${Math.floor(l/60)}:${pad(l%60)}`:'Go';
+      if(l<=3&&l>0&&G.lastBeep!==l){beep(660,.08,.15);G.lastBeep=l}if(l<=0){clearInterval(G.iv);beep(988,.18);setTimeout(()=>beep(1319,.25),220);if(navigator.vibrate)navigator.vibrate([200,100,200]);G.mode='set';G.v={};paintG()}};
+    tick();G.iv=setInterval(tick,250);
+  }else{ // done
+    document.getElementById('goT').textContent=`Workout ${SESSION.wo}`;
+    const ids=[...new Set(G.steps.map(s=>s.id))];const ups=[];let sets=0;
+    ids.forEach(id=>{const e=EX[id];const cur=((S.logs[TK]||{})[id]||[]).filter(Boolean);sets+=cur.length;const p=prevSession(id,TK);if(!cur.length||!p)return;
+      const top=a=>a.reduce((m,x)=>!m||score(e,x)>score(e,m)?x:m,null);const a=top(cur),b=top(p.sets.filter(Boolean));if(score(e,a)>score(e,b)+0.01)ups.push(`${e.n}: ${fmtSet(e,a)} (was ${fmtSet(e,b)})`)});
+    const fin=SESSION.fin;
+    body.innerHTML=`<div class="big" style="margin-top:4vh">✓</div><h2>Lifting done</h2><p class="sub2">${sets} sets logged${ups.length?` · ${ups.length} lift${ups.length>1?'s':''} went up`:''}</p>
+${ups.length?`<ul class="ups">${ups.map(u=>`<li>↑ ${esc(u)}</li>`).join('')}</ul>`:`<div class="say">${sets?'Solid work. Beat one number next time.':'Nothing logged yet.'}</div>`}
+<div class="cta">${fin?`<button class="btn" type="button" data-g="fin">Finisher: ${esc(HIIT[fin].n)}</button>`:''}<button class="${fin?'lnk':'btn'}" type="button" data-g="close">${fin?'Skip the finisher and finish':'Finish'}</button></div>`;
+  }
+}
+function logG(){
+  clearInterval(G.hold);const st=G.steps[G.i],e=EX[st.id];
+  let r=G.v.r;if(G.mode==='hold'&&G.holdStart&&G.v._early)r=Math.max(1,Math.round((Date.now()-G.holdStart)/1000));
+  S.logs[TK]=S.logs[TK]||{};const arr=S.logs[TK][st.id]=S.logs[TK][st.id]||[];arr[st.s]={w:e.k==='w'?G.v.w:0,r};save();syncAll(st.id);
+  if(navigator.vibrate)navigator.vibrate(30);
+  advance(e.rest);
+}
+function advance(rest){
+  let j=G.i+1;while(j<G.steps.length&&stepDone(G.steps[j]))j++;G.i=j;G.v={};
+  if(j>=G.steps.length){G.mode='done';paintG();return}
+  if(rest>0){G.mode='rest';G.rest.total=rest;G.rest.end=Date.now()+rest*1000;G.lastBeep=null}else G.mode='set';
+  paintG();
+}
+document.getElementById('go').addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-g]');if(!b)return;const a=b.dataset.g;const st=G.steps[G.i];const e=st&&EX[st.id];
+  if(a==='w+'||a==='w-'){G.v.w=Math.max(0,G.v.w+(a==='w+'?5:-5));paintG()}
+  else if(a==='r+'||a==='r-'){const stp=e.k==='t'?5:1;G.v.r=Math.max(1,G.v.r+(a==='r+'?stp:-stp));paintG()}
+  else if(a==='done')logG();
+  else if(a==='hold'){G.mode='hold';G.lastBeep=null;G.v._early=false;paintG()}
+  else if(a==='holdstop'){G.v._early=true;logG()}
+  else if(a==='skip'){const id=st.id;let j=G.i;while(j<G.steps.length&&G.steps[j].id===id)j++;
+    // supersets interleave: skip every remaining step of this exercise
+    G.steps=G.steps.filter((s,k)=>k<G.i||s.id!==id||stepDone(s));advance(0)}
+  else if(a==='add'){G.rest.end+=15000;G.rest.total+=15}
+  else if(a==='next'){clearInterval(G.iv);G.mode='set';G.v={};paintG()}
+  else if(a==='fin'){const f=SESSION.fin;closeG();runInterval(HIIT[f],{lead:10})}
+  else if(a==='close')closeG();
+});
+document.getElementById('goX').addEventListener('click',closeG);
+document.getElementById('goBack').addEventListener('click',()=>{clearInterval(G.iv);clearInterval(G.hold);if(G.mode==='set'&&G.i>0){G.i--;}G.mode='set';G.v={};paintG()});
+
 function renderFR(){
   const tb=document.querySelector('#frTable tbody');const ks=Object.keys(S.checks).sort().slice(-7).reverse();
   tb.innerHTML=ks.map(k=>{const c=S.checks[k];const fd=parse(c.foodDay||key(addDays(parse(k),-1)));const has=(c.food.items||[]).length||(c.food.unknown||[]).length;
@@ -646,12 +812,6 @@ function renderWorkouts(){
 document.querySelectorAll('[data-w]').forEach(b=>b.addEventListener('click',()=>{woSel=b.dataset.w;renderWorkouts()}));
 
 /* ---------------- weight ---------------- */
-const wIn=document.getElementById('wIn');
-if(S.weights[TK])wIn.value=S.weights[TK];
-document.getElementById('wSave').addEventListener('click',()=>{
-  const v=parseFloat(wIn.value);if(!(v>=120&&v<=400)){toast('Enter your weight in lb');wIn.focus();return}
-  S.weights[TK]=Math.round(v*10)/10;save();renderWeightMeta();renderChart();toast('Weight saved');wIn.blur();
-});
 function avg7(endKey){
   const end=parse(endKey);const v=[];for(let i=0;i<7;i++){const k=key(addDays(end,-i));if(S.weights[k])v.push(S.weights[k])}
   return v.length?v.reduce((a,b)=>a+b,0)/v.length:null;
@@ -663,7 +823,7 @@ function target(d){ // piecewise linear target pace
   return 202.5;
 }
 function renderWeightMeta(){
-  const a=avg7(TK),m=document.getElementById('wMeta');
+  const a=avg7(TK),m=document.getElementById('wMeta');if(!m)return;
   const n=Object.keys(S.weights).length;
   if(a&&n>=1)m.textContent=`7-day average ${a.toFixed(1)} lb${today>=START?` · target today ${target(today).toFixed(1)}`:''}`;
 }
@@ -843,7 +1003,7 @@ let tm;P.addEventListener('scroll',()=>{clearTimeout(tm);tm=setTimeout(()=>{cons
 window.addEventListener('resize',()=>show((location.hash||'#today').slice(1),true));
 
 /* ---------------- init ---------------- */
-renderToday();renderCI();renderFR();renderWorkouts();renderChart();renderHist();
+renderToday();renderCI();renderFR();renderCoach();renderWorkouts();renderChart();renderHist();
 const first=(location.hash||'').slice(1);requestAnimationFrame(()=>show(ids.includes(first)?first:'today',true));
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
