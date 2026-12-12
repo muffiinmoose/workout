@@ -1,6 +1,6 @@
-const C='recomp-v2';
+const C='recomp-v3';
 const IDS=['a1','a2','a3','a4','a5','a6h','a6t','a7','b1','b2','b3','b4','b5c','b5t','b7'];
-const CORE=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png',...IDS.map(i=>`img/${i}.webp`)];
+const CORE=['./','index.html','foods.js','manifest.webmanifest','icon-192.png','icon-512.png',...IDS.map(i=>`img/${i}.webp`)];
 const LATER=IDS.map(i=>`anim/${i}.webp`);
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(CORE).then(()=>c.addAll(LATER).catch(()=>{}))));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});

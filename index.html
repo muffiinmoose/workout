@@ -102,6 +102,41 @@ button{cursor:pointer}
 .stage img{display:block;width:100%;height:auto;aspect-ratio:1}
 .stage .tag{position:absolute;left:10px;top:10px;padding:2px 9px;border-radius:999px;background:rgba(22,24,27,.72);color:#fff;font-size:12px;font-weight:600;letter-spacing:.04em}
 
+/* check-in */
+.ci h3{font-size:21px}
+.ci .q{margin-top:16px}
+.ci .q>label,.ci .q>.lbl{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
+.ci .q .hintx{font-weight:400;color:var(--mute);font-size:13px}
+.ci textarea{min-height:96px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts button{min-height:40px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--card2);font-size:14px;font-weight:500}
+.opts button[aria-pressed=true]{background:var(--bar);border-color:var(--bar);color:#fff}
+:root:not([data-x]) .opts button[aria-pressed=true]{background:light-dark(#16181b,#eceee9);color:light-dark(#fff,#16181b)}
+.scale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.scale button{min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--card2);font:600 17px Oswald,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}
+.scale button small{font:500 10px Inter,sans-serif;color:var(--mute)}
+.scale button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.scale button[aria-pressed=true] small{color:#fff}
+.food{margin-top:10px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.food .fr{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:8px;align-items:center;padding:7px 10px;border-top:1px solid var(--line);font-size:14px}
+.food .fr:first-child{border-top:0}
+.food .fr .nm b{font-weight:600}
+.food .fr .nm span{color:var(--mute);font-size:13px}
+.food .fr.unk .nm b{color:var(--accent)}
+.food .fr input{width:100%;min-height:38px;border:1px solid var(--line);border-radius:8px;background:var(--card2);padding:0 8px;text-align:right;font:500 16px Oswald,sans-serif}
+.food .tot{display:flex;justify-content:space-between;gap:8px;padding:10px;background:var(--card2);font-weight:600;font-size:15px}
+.food .tot span{color:var(--mute);font-weight:500;font-size:13px}
+.tips{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.tips li{padding:9px 11px;border-radius:10px;background:var(--card2);font-size:14px;border-left:4px solid var(--good)}
+.tips li.warn{border-left-color:var(--sec)}
+.tips li.bad{border-left-color:var(--main)}
+.cisum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.ci .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.ci .acts .btn{flex:1}
+.mini{width:100%;border-collapse:collapse;font-size:14px}
+.mini td,.mini th{padding:7px 6px;border-top:1px solid var(--line);text-align:left}
+.mini th{color:var(--mute);font-weight:500;font-size:13px;border-top:0}
+
 /* workouts tab */
 .seg{display:grid;grid-template-columns:1fr 1fr;background:#2a2d31;border-radius:12px;padding:4px;margin-top:14px}
 .seg button{min-height:40px;border:0;border-radius:9px;background:none;color:#c9c7c0;font-weight:600}
@@ -182,6 +217,8 @@ ul.pts{margin:0;padding-left:18px;display:grid;gap:6px}
 <div class="wrap">
 <div class="sec"><div class="card plan-card" id="planCard"></div></div>
 
+<div class="sec" id="ciSec"><h2 id="ciH">Pre-workout check-in</h2><div class="card ci" id="ciBox"></div></div>
+
 <div class="sec" id="sessionSec" hidden>
 <div class="sessionhd"><h2 id="sessionTitle" style="font-size:22px">Workout</h2><span class="prog" id="sessionProg"></span></div>
 <p class="note" id="sessionNote" style="margin:4px 0 10px"></p>
@@ -239,6 +276,10 @@ ul.pts{margin:0;padding-left:18px;display:grid;gap:6px}
 <div class="card"><svg class="chart" id="chart" viewBox="0 0 600 300" role="img" aria-label="Weight trend chart"></svg>
 <div class="legend"><span><i style="background:var(--accent)"></i>7-day average</span><span><i style="background:var(--mute);opacity:.5"></i>Daily</span><span><i style="background:repeating-linear-gradient(90deg,var(--good) 0 5px,transparent 5px 8px)"></i>Target pace</span></div></div>
 </div>
+
+<div class="sec"><h2>Food and recovery</h2>
+<div class="card" style="padding:6px 12px"><table class="mini" id="frTable"><thead><tr><th>Day</th><th>Calories</th><th>Protein</th><th>Energy</th></tr></thead><tbody></tbody></table></div>
+<p class="note" style="margin:6px 2px 0">Calories are ballpark estimates from what you typed. Claude refines them at the Monday check-in.</p></div>
 
 <div class="sec"><h2>Monday check-in</h2>
 <div class="card">
@@ -302,6 +343,7 @@ ul.pts{margin:0;padding-left:18px;display:grid;gap:6px}
 
 <div class="toast" id="toast" hidden></div>
 
+<script src="foods.js"></script>
 <script>
 (()=>{
 /* ---------------- data ---------------- */
@@ -332,7 +374,7 @@ const HIIT={
 /* ---------------- storage ---------------- */
 const KEY='recomp2';
 let S=(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}})();
-S.logs=S.logs||{};S.weights=S.weights||{};S.notes=S.notes||{};
+S.logs=S.logs||{};S.weights=S.weights||{};S.notes=S.notes||{};S.checks=S.checks||{};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save on this device')}};
 
 /* ---------------- dates ---------------- */
@@ -487,6 +529,113 @@ function sessionProg(){
   document.getElementById('sessionProg').textContent=`${done} of ${ids.length} done`;
 }
 
+/* ---------------- daily check-in ---------------- */
+const YK=key(addDays(today,-1));
+const fmtN=n=>Math.round(n).toLocaleString();
+const Q={
+  water:{l:'Water yesterday',o:[['low','Under 64 oz'],['ok','64–100 oz'],['high','100+ oz']]},
+  sore:{l:'Soreness',o:[['none','None'],['mild','Mild'],['very','Very sore']]},
+  areas:{l:'Where?',multi:true,o:[['legs','Legs'],['glutes','Glutes'],['back','Back'],['chest','Chest'],['shoulders','Shoulders'],['arms','Arms'],['core','Core']]},
+  pain:{l:'Any pain or a tweak? (not normal soreness)',o:[['no','No'],['yes','Yes']]},
+  hunger:{l:'Hunger yesterday',o:[['low','Low'],['normal','Normal'],['high','High']]},
+  last:{l:'Last time you ate',o:[['lt2','Under 2 h ago'],['2to4','2–4 h ago'],['gt4','4+ h (fasted)']]}
+};
+let CI=null;   // draft
+let ciOpen=false;
+function ciDraft(){const c=S.checks[TK];return c?JSON.parse(JSON.stringify(c)):{food:{text:'',items:[],unknown:[],edits:{},unk:{}},water:null,energy:null,sore:null,areas:[],pain:null,painWhere:'',hunger:null,last:null,note:''}}
+function optsHTML(k){const q=Q[k];return `<div class="opts" role="group" aria-label="${esc(q.l)}">${q.o.map(([v,l])=>`<button type="button" data-q="${k}" data-v="${v}" aria-pressed="${q.multi?(CI[k]||[]).includes(v):CI[k]===v}">${esc(l)}</button>`).join('')}</div>`}
+function foodTotals(f){
+  let kcal=0,p=0,alc=0;
+  (f.items||[]).forEach((x,i)=>{const e=f.edits&&f.edits[i];kcal+=(e!=null&&e!=='')?+e:x.kcal;p+=x.p;alc+=x.alc||0});
+  (f.unknown||[]).forEach((u,i)=>{const e=f.unk&&f.unk[i];if(e)kcal+=+e});
+  return{kcal,p,alc};
+}
+function foodHTML(f){
+  if(!f.items.length&&!f.unknown.length)return '';
+  const t=foodTotals(f);const tk=dayPlan(parse(YK)).kc||1800;
+  return `<div class="food">`+f.items.map((x,i)=>`<div class="fr"><div class="nm"><b>${esc(x.name)}</b> <span>${esc(x.amt)} · ${x.p} g protein</span></div><input type="number" inputmode="numeric" data-fe="${i}" value="${f.edits&&f.edits[i]!=null?f.edits[i]:x.kcal}" aria-label="Calories for ${esc(x.name)}"></div>`).join('')+
+    f.unknown.map((u,i)=>`<div class="fr unk"><div class="nm"><b>${esc(u)}</b> <span>not in the list · type calories</span></div><input type="number" inputmode="numeric" data-fu="${i}" value="${f.unk&&f.unk[i]||''}" placeholder="kcal" aria-label="Calories for ${esc(u)}"></div>`).join('')+
+    `<div class="tot"><b>≈ ${fmtN(t.kcal)} kcal · ${fmtN(t.p)} g protein</b><span>target ${fmtN(tk)} · 160 g</span></div></div>`;
+}
+function ciTips(c){
+  const out=[];const f=c.food||{};const has=(f.items||[]).length||(f.unknown||[]).length;
+  if(has){const t=foodTotals(f);const tk=dayPlan(parse(YK)).kc||1800;
+    if(t.kcal<1500)out.push(['bad',`About ${fmtN(t.kcal)} kcal yesterday, well under 1,800. Eat a full meal today. Going this low costs muscle.`]);
+    else if(t.kcal>tk+400)out.push(['warn',`About ${fmtN(t.kcal-tk)} kcal over yesterday's target. Fine once in a while. Stay on plan today.`]);
+    else out.push(['',`Calories on target yesterday (≈ ${fmtN(t.kcal)}).`]);
+    if(t.p<130)out.push(['warn',`Protein was low (≈ ${fmtN(t.p)} g). Add a shake or eggs today to get to 160 g.`]);
+    if(t.alc>=3)out.push(['warn',`${Math.round(t.alc)} drinks yesterday. Recovery takes a hit, so keep today's finisher easy.`]);
+  }
+  if(c.water==='low')out.push(['warn','Low on water. Drink 16–20 oz before you start.']);
+  if(c.pain==='yes')out.push(['bad',`Pain${c.painWhere?` (${c.painWhere})`:''}: skip or lighten anything that hurts, and mention it at Monday's check-in.`]);
+  if((c.energy&&c.energy<=2)||c.sore==='very')out.push(['warn',"Low energy or very sore: use last time's weights, stop 2–3 reps short, and skip the finisher if you're dragging."]);
+  else if(c.energy>=4&&c.sore!=='very'&&c.pain!=='yes')out.push(['','Good day to push: go for the top of the rep range.']);
+  if(c.last==='gt4'&&c.energy&&c.energy<=3)out.push(['warn','Training fasted on low energy: a protein shake 30–60 min before can help.']);
+  if(c.hunger==='high'&&has&&foodTotals(f).kcal<1900)out.push(['','Hungry yesterday: lean on protein and vegetables rather than cutting more.']);
+  return out;
+}
+function renderCI(){
+  const sec=document.getElementById('ciSec'),box=document.getElementById('ciBox');
+  const lift=!!tp.wo&&today>=START&&today<=END;
+  document.getElementById('ciH').textContent=lift?'Pre-workout check-in':'Daily check-in';
+  const done=S.checks[TK];
+  if(done&&!ciOpen){
+    const t=foodTotals(done.food||{});const hasF=(done.food.items||[]).length||(done.food.unknown||[]).length;
+    box.innerHTML=`<div class="sessionhd"><h3>Checked in</h3><button class="btn ghost" type="button" id="ciEdit">Edit</button></div>
+<div class="cisum"><div class="tile"><small>Yesterday</small><b>${hasF?'≈ '+fmtN(t.kcal):'–'}</b></div><div class="tile"><small>Protein</small><b>${hasF?fmtN(t.p)+' g':'–'}</b></div><div class="tile"><small>Energy</small><b>${done.energy?done.energy+'/5':'–'}</b></div></div>
+<ul class="tips">${ciTips(done).map(([c,t])=>`<li class="${c}">${esc(t)}</li>`).join('')}</ul>`;
+    document.getElementById('ciEdit').onclick=()=>{ciOpen=true;CI=ciDraft();renderCI()};return}
+  if(!ciOpen){
+    box.innerHTML=`<p style="margin:0">${lift?'One minute before you lift: what you ate yesterday and how you feel today. Your Garmin already covers sleep and heart rate.':"Log yesterday's food so the weekly calorie average is complete. Takes a minute."}</p><div class="acts"><button class="btn" type="button" id="ciStart">${lift?'Start check-in':"Log yesterday's food"}</button></div>`;
+    document.getElementById('ciStart').onclick=()=>{ciOpen=true;CI=ciDraft();renderCI()};return}
+  const f=CI.food;
+  box.innerHTML=`
+<div class="q"><label for="ciFood">What did you eat yesterday? <span class="hintx">Type it however you like, with amounts if you know them.</span></label>
+<textarea id="ciFood" placeholder="e.g. 3 eggs and toast, 8oz chicken with rice, protein shake, ribeye and a baked potato, 2 beers">${esc(f.text||'')}</textarea>
+<div id="ciFoodOut">${foodHTML(f)}</div></div>
+<div class="q"><span class="lbl">${Q.water.l}</span>${optsHTML('water')}</div>
+<div class="q"><span class="lbl">Energy right now</span><div class="scale" role="group" aria-label="Energy right now">${[['1','Drained'],['2','Low'],['3','OK'],['4','Good'],['5','Great']].map(([v,l])=>`<button type="button" data-e="${v}" aria-pressed="${String(CI.energy)===v}">${v}<small>${l}</small></button>`).join('')}</div></div>
+<div class="q"><span class="lbl">${Q.sore.l}</span>${optsHTML('sore')}${CI.sore&&CI.sore!=='none'?`<div style="margin-top:8px">${optsHTML('areas')}</div>`:''}</div>
+<div class="q"><span class="lbl">${Q.pain.l}</span>${optsHTML('pain')}${CI.pain==='yes'?`<input id="ciPain" type="text" value="${esc(CI.painWhere||'')}" placeholder="Where, and what it feels like" style="margin-top:8px;width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card2);padding:0 12px">`:''}</div>
+<div class="q"><span class="lbl">${Q.hunger.l}</span>${optsHTML('hunger')}</div>
+${lift?`<div class="q"><span class="lbl">${Q.last.l}</span>${optsHTML('last')}</div>`:''}
+<div class="q"><label for="ciNote">Anything else? <span class="hintx">Optional</span></label><textarea id="ciNote" style="min-height:60px" placeholder="Stress, travel, a long day on the job">${esc(CI.note||'')}</textarea></div>
+<div class="acts"><button class="btn" type="button" id="ciSave">Save check-in</button>${S.checks[TK]?'<button class="btn ghost" type="button" id="ciCancel">Cancel</button>':'<button class="btn ghost" type="button" id="ciLater">Later</button>'}</div>`;
+  const ta=document.getElementById('ciFood');let deb;
+  ta.addEventListener('input',()=>{clearTimeout(deb);deb=setTimeout(()=>{const r=estimateFood(ta.value);CI.food={text:ta.value,items:r.items,unknown:r.unknown,edits:{},unk:{}};document.getElementById('ciFoodOut').innerHTML=foodHTML(CI.food)},500)});
+  document.getElementById('ciSave').onclick=saveCI;
+  const cl=document.getElementById('ciCancel')||document.getElementById('ciLater');cl.onclick=()=>{ciOpen=false;renderCI()};
+}
+function saveCI(){
+  const ta=document.getElementById('ciFood');
+  if(ta&&ta.value!==CI.food.text){const r=estimateFood(ta.value);const keep=CI.food;CI.food={text:ta.value,items:r.items,unknown:r.unknown,edits:{},unk:{}}}
+  const pw=document.getElementById('ciPain');if(pw)CI.painWhere=pw.value.trim();
+  CI.note=(document.getElementById('ciNote')||{value:''}).value.trim();
+  CI.foodDay=YK;const t=foodTotals(CI.food);CI.kcal=t.kcal;CI.p=t.p;CI.alc=t.alc;
+  S.checks[TK]=CI;save();ciOpen=false;renderCI();renderFR();toast('Check-in saved');
+  document.getElementById('ciSec').scrollIntoView({behavior:'smooth',block:'start'});
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-q]');
+  if(b&&CI){const k=b.dataset.q,v=b.dataset.v;
+    if(Q[k].multi){const a=CI[k]||[];CI[k]=a.includes(v)?a.filter(x=>x!==v):[...a,v]}else CI[k]=CI[k]===v?null:v;
+    const keepFood=document.getElementById('ciFood').value;const keepNote=(document.getElementById('ciNote')||{}).value;const pw=document.getElementById('ciPain');if(pw)CI.painWhere=pw.value;
+    if(keepFood!==CI.food.text){const r=estimateFood(keepFood);CI.food={text:keepFood,items:r.items,unknown:r.unknown,edits:{},unk:{}}}
+    CI.note=keepNote||'';renderCI();return}
+  const en=e.target.closest('[data-e]');
+  if(en&&CI){CI.energy=CI.energy===+en.dataset.e?null:+en.dataset.e;document.querySelectorAll('[data-e]').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.e===CI.energy)));return}
+});
+document.addEventListener('input',e=>{
+  const t=e.target;if(!CI)return;
+  if(t.dataset.fe!=null){CI.food.edits[t.dataset.fe]=t.value;const tot=document.querySelector('#ciFoodOut .tot b');const x=foodTotals(CI.food);if(tot)tot.textContent=`≈ ${fmtN(x.kcal)} kcal · ${fmtN(x.p)} g protein`}
+  if(t.dataset.fu!=null){CI.food.unk[t.dataset.fu]=t.value;const tot=document.querySelector('#ciFoodOut .tot b');const x=foodTotals(CI.food);if(tot)tot.textContent=`≈ ${fmtN(x.kcal)} kcal · ${fmtN(x.p)} g protein`}
+});
+function renderFR(){
+  const tb=document.querySelector('#frTable tbody');const ks=Object.keys(S.checks).sort().slice(-7).reverse();
+  tb.innerHTML=ks.map(k=>{const c=S.checks[k];const fd=parse(c.foodDay||key(addDays(parse(k),-1)));const has=(c.food.items||[]).length||(c.food.unknown||[]).length;
+    return `<tr><td>${DAY[(fd.getDay()+6)%7]} ${fmtD(fd)}</td><td>${has?'≈ '+fmtN(c.kcal):'–'}</td><td>${has?fmtN(c.p)+' g':'–'}</td><td>${c.energy?c.energy+'/5':'–'}${c.pain==='yes'?' · pain':''}</td></tr>`}).join('')||`<tr><td colspan="4" class="note">Fill in the check-in on the Today tab to see your food and recovery here.</td></tr>`;
+}
+
 /* ---------------- workouts tab ---------------- */
 let woSel=(tp.wo&&today>=START)?tp.wo:'A';
 function renderWorkouts(){
@@ -576,6 +725,21 @@ document.getElementById('ciBuild').addEventListener('click',()=>{
     let tag='';if(tp_){const d=score(e,tn)-score(e,tp_);tag=d>0.01?' ↑':d<-0.01?' ↓':' ='}
     lines.push(`- ${e.n}: ${sets.map(x=>fmtSet(e,x)).join(', ')}${tag}${tp_?` (before: ${fmtSet(e,tp_)})`:''}`)});
   if(lines.length)t+=`\nLifts (last session of the week):\n${lines.join('\n')}\n`;
+  // food + recovery from daily check-ins (food is for the day before each check-in)
+  const cks=Object.keys(S.checks).map(k=>[k,S.checks[k]]).filter(([k,c])=>days.includes(c.foodDay||key(addDays(parse(k),-1))));
+  const fl=cks.filter(([k,c])=>(c.food.items||[]).length||(c.food.unknown||[]).length);
+  if(fl.length){const ak=fl.reduce((s,[k,c])=>s+c.kcal,0)/fl.length,ap=fl.reduce((s,[k,c])=>s+c.p,0)/fl.length;
+    t+=`\nFood (ballpark from my typed log, ${fl.length} of 7 days): average ≈ ${Math.round(ak)} kcal, ${Math.round(ap)} g protein\n`;
+    fl.sort((a,b)=>(a[1].foodDay<b[1].foodDay?-1:1)).forEach(([k,c])=>{const d=parse(c.foodDay);t+=`- ${DAY[(d.getDay()+6)%7]}: ≈ ${Math.round(c.kcal)} kcal, ${Math.round(c.p)} g protein${c.alc>=1?`, ${Math.round(c.alc)} drinks`:''}. "${c.food.text.trim().replace(/\s*\n\s*/g,'; ').replace(/\s+/g,' ')}"\n`})}
+  const rc=Object.keys(S.checks).filter(k=>days.includes(k)).map(k=>[k,S.checks[k]]);
+  if(rc.length){const en=rc.filter(([k,c])=>c.energy);const notes=[];
+    rc.forEach(([k,c])=>{const d=DAY[(parse(k).getDay()+6)%7];const bits=[];
+      if(c.sore&&c.sore!=='none')bits.push(`${c.sore==='very'?'very sore':'mild soreness'}${(c.areas||[]).length?' ('+c.areas.join(', ')+')':''}`);
+      if(c.pain==='yes')bits.push(`PAIN${c.painWhere?': '+c.painWhere:''}`);
+      if(c.water==='low')bits.push('low water');if(c.hunger==='high')bits.push('very hungry');if(c.last==='gt4')bits.push('trained fasted');
+      if(c.note)bits.push(`note: ${c.note}`);
+      if(bits.length)notes.push(`- ${d}: ${bits.join('; ')}`)});
+    t+=`\nRecovery (${rc.length} check-ins)${en.length?`: energy avg ${(en.reduce((s,[k,c])=>s+c.energy,0)/en.length).toFixed(1)}/5`:''}\n${notes.join('\n')}${notes.length?'\n':''}`}
   const f=document.getElementById('ciFeel').value.trim();t+=`\nHow training felt: ${f||'(not filled in)'}\n`;
   t+=`\nGarmin: screenshots of weekly Steps, Sleep, Weight and the activity list attached.`;
   const o=document.getElementById('ciOut');o.textContent=t;o.hidden=false;
@@ -597,7 +761,7 @@ document.getElementById('bExport').addEventListener('click',async()=>{
 document.getElementById('bImport').addEventListener('change',ev=>{
   const f=ev.target.files[0];if(!f)return;const r=new FileReader();
   r.onload=()=>{try{const d=JSON.parse(r.result);if(d.app!=='recomp')throw 0;
-    S.logs=Object.assign({},S.logs,d.logs||{});S.weights=Object.assign({},S.weights,d.weights||{});S.notes=Object.assign({},S.notes,d.notes||{});save();
+    S.logs=Object.assign({},S.logs,d.logs||{});S.weights=Object.assign({},S.weights,d.weights||{});S.notes=Object.assign({},S.notes,d.notes||{});S.checks=Object.assign({},S.checks,d.checks||{});save();
     renderToday();renderWorkouts();renderChart();renderHist();toast('Backup imported')}catch(e){toast("That file isn't a Recomp backup")}};
   r.readAsText(f);ev.target.value='';
 });
@@ -679,7 +843,7 @@ let tm;P.addEventListener('scroll',()=>{clearTimeout(tm);tm=setTimeout(()=>{cons
 window.addEventListener('resize',()=>show((location.hash||'#today').slice(1),true));
 
 /* ---------------- init ---------------- */
-renderToday();renderWorkouts();renderChart();renderHist();
+renderToday();renderCI();renderFR();renderWorkouts();renderChart();renderHist();
 const first=(location.hash||'').slice(1);requestAnimationFrame(()=>show(ids.includes(first)?first:'today',true));
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
