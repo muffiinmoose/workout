@@ -2,10 +2,12 @@
 set -e
 cd "$(dirname "$0")"
 npm init -y > /dev/null
-npm install --no-audit --no-fund @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/local-notifications@7
+npm install --no-audit --no-fund @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor/local-notifications@8 @capgo/capacitor-health@8
 mkdir -p www
-cp -r ../index.html ../foods.js ../manifest.webmanifest ../icon-192.png ../icon-512.png ../img ../anim www/
+cp -r ../index.html ../foods.js ../manifest.webmanifest ../icon-192.png ../icon-512.png ../privacypolicy.html ../img ../anim www/
 npx cap add android
+sed -i 's/minSdkVersion = [0-9]*/minSdkVersion = 26/' android/variables.gradle
+grep -n 'SdkVersion' android/variables.gradle
 npx cap sync android
 M=android/app/src/main/AndroidManifest.xml
 sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />#' $M
