@@ -42,8 +42,16 @@ jobs:
           cp -r res/* $R/
           VC=$(( ${{ github.run_number }} + 10 ))
           sed -i "s/versionCode 1$/versionCode $VC/; s/versionName \"1.0\"/versionName \"1.$VC\"/" android/app/build.gradle
-          echo "$SIGNING_KEY" > /tmp/pass.txt
-          openssl enc -d -aes-256-cbc -pbkdf2 -in recomp.keystore.enc -out /tmp/recomp.keystore -pass file:/tmp/pass.txt
+          printf '%s' "$SIGNING_KEY" > /tmp/pass.txt
+          if [ ! -f recomp.keystore.enc ]; then
+            # first build: make the signing key once, keep only an encrypted copy in the repo
+            keytool -genkeypair -keystore /tmp/recomp.keystore -alias recomp -keyalg RSA -keysize 2048 -validity 10000 -storepass:file /tmp/pass.txt -keypass:file /tmp/pass.txt -dname "CN=Recomp, O=Zach, C=US"
+            openssl enc -aes-256-cbc -pbkdf2 -salt -in /tmp/recomp.keystore -out recomp.keystore.enc -pass file:/tmp/pass.txt
+            git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add recomp.keystore.enc && git commit -m "Add encrypted app signing key" && git push
+          else
+            openssl enc -d -aes-256-cbc -pbkdf2 -in recomp.keystore.enc -out /tmp/recomp.keystore -pass file:/tmp/pass.txt
+          fi
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon -q
