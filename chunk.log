@@ -1,0 +1,5 @@
+x_bandpull 45 KB anim 6 KB still
+f x_bandpull 90s
+bpy                5.3.1
+numpy              2.5.5
+pillow             13.0.0
