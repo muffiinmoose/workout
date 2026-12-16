@@ -1,0 +1,5 @@
+x_pullup 100 KB anim 11 KB still
+m x_pullup 162s
+bpy                5.3.1
+numpy              2.5.5
+pillow             13.0.0
