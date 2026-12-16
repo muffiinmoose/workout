@@ -27,7 +27,7 @@ else
 fi
 echo "== gradle build"; cd android
 chmod +x gradlew
-./gradlew assembleDebug --no-daemon --stacktrace
+for t in 1 2 3; do ./gradlew assembleDebug --no-daemon --stacktrace && break; [ $t = 3 ] && exit 1; echo "Gradle failed (try $t), retrying in 90 s"; sleep 90; done
 BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
 $BT/zipalign -f -p 4 app/build/outputs/apk/debug/app-debug.apk /tmp/aligned.apk
 $BT/apksigner sign --ks /tmp/recomp.keystore --ks-key-alias recomp --ks-pass env:SIGNING_KEY --key-pass env:SIGNING_KEY --out ../../Recomp.apk /tmp/aligned.apk
