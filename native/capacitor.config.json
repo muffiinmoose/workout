@@ -1,0 +1,9 @@
+{
+  "appId": "com.muffiinmoose.recomp",
+  "appName": "Recomp",
+  "webDir": "www",
+  "android": { "backgroundColor": "#16181b" },
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_stat_recomp", "iconColor": "#E8552F" }
+  }
+}

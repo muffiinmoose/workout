@@ -147,6 +147,7 @@ button{cursor:pointer}
 .micb svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
 .micb[hidden]{display:none}
 .micb[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.lnkb{background:none;border:0;color:var(--accent);font-weight:600;padding:0;min-height:0}
 .say2{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--card2);border-left:4px solid var(--accent);font-size:15px}
 .le{margin-top:10px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .le .lh{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:9px 10px;background:var(--card2);align-items:center}
@@ -370,6 +371,8 @@ ul.pts{margin:0;padding-left:18px;display:grid;gap:6px}
 <li><b>Weeks 1–2:</b> 2 sets per exercise. <b>Week 8:</b> deload, half the sets, no HIIT.</li>
 <li><b>Every Monday:</b> send Claude last week's summary and your Garmin data.</li></ul></div></details>
 </div>
+
+<div class="sec"><h2>Settings</h2><div class="card" id="setBox"></div></div>
 
 <div class="sec"><h2>Backup</h2>
 <div class="card"><p class="note" style="margin:0 0 10px">Everything is saved on this phone only. Export a backup file now and then, and import it if you switch phones or clear your browser.</p>
@@ -624,7 +627,7 @@ function saveAll(){save()}
 const CL={sample:null,db:null,dict:null};
 (async()=>{try{if(!(window.claude&&typeof window.claude.use==='function'))return;
   const [sm,db,di]=await Promise.all([claude.use('sample').catch(()=>null),claude.use('db').catch(()=>null),claude.use('dictation').catch(()=>null)]);
-  CL.sample=sm;CL.db=db;CL.dict=di;paintLog();if(db){dbPull();const be=document.getElementById('bExport');if(be)be.hidden=true}}catch(e){}})();
+  CL.sample=sm;CL.db=db;CL.dict=di;paintLog();renderSettings();if(db){dbPull();const be=document.getElementById('bExport');if(be)be.hidden=true}}catch(e){}})();
 async function dbPull(){
   try{const snap=await CL.db.collection('days').get();let changed=false;
     snap.docs.forEach(d=>{const v=d.data();const k=d.id;if(!v||!v.upd)return;if((S.meta.upd[k]||0)>=v.upd)return;
@@ -645,6 +648,68 @@ function dbPush(k){
   const doc={k,upd:S.meta.upd[k]||Date.now(),weight:S.weights[k]??null,food:S.food[k]||[],acts:S.acts[k]||[],sets:S.logs[k]||{},check:S.checks[k]||null};
   const clean=JSON.parse(JSON.stringify(doc));
   dbQ=dbQ.then(()=>CL.db.doc('days/'+k).set(clean)).catch(()=>{});return dbQ;
+}
+
+
+/* ---------------- native app + own API key ---------------- */
+const NATIVE=!!(window.Capacitor&&typeof Capacitor.isNativePlatform==='function'&&Capacitor.isNativePlatform());
+const LN=NATIVE&&Capacitor.Plugins?Capacitor.Plugins.LocalNotifications:null;
+S.prefs=S.prefs||{};
+const getKey=()=>{try{return localStorage.getItem('recomp-key')||''}catch(e){return ''}};
+async function apiJSON(prompt){
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':getKey(),'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:'claude-haiku-5-5',max_tokens:1500,messages:[{role:'user',content:prompt}]})});
+  if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw new Error(`${r.status} ${m}`)}
+  const j=await r.json();const txt=(j.content||[]).map(c=>c.text||'').join('');const m=txt.match(/\{[\s\S]*\}/);if(!m)throw new Error('no JSON');return JSON.parse(m[0]);
+}
+function notifFor(d){
+  const p=dayPlan(d),w=weekOf(d),dw=(d.getDay()+6)%7;
+  let title,body;
+  if(p.wo){title=`Week ${w} · ${DAY[dw]}: Workout ${p.wo}${p.fin?` + ${HIIT[p.fin].n.toLowerCase()}`:''}`;body=`Check in, then hit Start. ${setsFor(w)} sets each${p.dl?' (deload week)':''}. 2,000 kcal · 160 g protein.`}
+  else{title=`Week ${w} · ${DAY[dw]}: ${p.t}`;body=`${p.txt} 1,800 kcal · 160 g protein · 10k steps.`}
+  if(dw===0&&w>=2)body=`Check-in day: send Claude "check in" with your Garmin screenshots. `+body;
+  [[new Date(2027,0,10),'about 220 lb'],[new Date(2027,1,14),'about 210 lb'],[END,'200–205 lb']].forEach(([cd,t])=>{const dd=(cd-d)/864e5;if(dd>=0&&dd<=3)body+=` Checkpoint ${fmtD(cd)}: ${t}.`});
+  return{title,body};
+}
+async function scheduleNotifs(){
+  if(!LN)return;
+  try{
+    if(S.prefs.notifOff){const pend=await LN.getPending();if(pend.notifications.length)await LN.cancel({notifications:pend.notifications.map(n=>({id:n.id}))});return}
+    let perm=await LN.checkPermissions();if(perm.display!=='granted'){perm=await LN.requestPermissions();if(perm.display!=='granted')return}
+    const pend=await LN.getPending();if(pend.notifications.length)await LN.cancel({notifications:pend.notifications.map(n=>({id:n.id}))});
+    const [ah,am]=(S.prefs.am||'07:00').split(':').map(Number),[ph,pm]=(S.prefs.pm||'20:30').split(':').map(Number);
+    const list=[],nowT=new Date();
+    for(let i=0;i<28;i++){const d=addDays(today,i);if(d>END)break;
+      const a=new Date(d.getFullYear(),d.getMonth(),d.getDate(),ah,am);if(a>nowT){const n=notifFor(d);list.push({id:1000+i,title:n.title,body:n.body,schedule:{at:a,allowWhileIdle:true}})}
+      const e=new Date(d.getFullYear(),d.getMonth(),d.getDate(),ph,pm);
+      if(e>nowT&&!(i===0&&dayFood(TK).n))list.push({id:2000+i,title:'Log today',body:'Tell your coach what you ate and did today. One line is enough.',schedule:{at:e,allowWhileIdle:true}})}
+    if(list.length)await LN.schedule({notifications:list});
+  }catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')scheduleNotifs()});
+function renderSettings(){
+  const box=document.getElementById('setBox');if(!box)return;
+  const mode=CL.sample?'claude':getKey()?'key':'basic';
+  box.innerHTML=`<h3 style="font-size:19px">Smart lookup</h3>
+<p class="note" style="margin:6px 0 10px">${mode==='claude'?'On: running inside Claude, so the log box uses Claude.':mode==='key'?'On: the log box uses Claude through your own API key.':'Basic: the log box uses the built-in food list. Add an Anthropic API key to turn on the smart lookup in this app.'}</p>
+${mode!=='claude'?`<div class="wtin"><input id="kIn" type="password" autocomplete="off" placeholder="${getKey()?'Key saved · paste a new one to replace':'sk-ant-…'}" aria-label="Anthropic API key" style="font:16px Inter,sans-serif"><button class="btn" type="button" id="kSave">Save</button></div>
+<p class="note" style="margin:8px 0 0">Get a key at console.anthropic.com (API keys). Each lookup costs a small fraction of a cent. The key stays on this phone and is never in a backup or summary.${getKey()?' <button type="button" id="kDel" class="lnkb">Remove key</button>':''}</p>`:''}
+${LN?`<h3 style="font-size:19px;margin-top:18px">Notifications</h3>
+<div class="opts" style="margin-top:8px"><button type="button" id="nOn" aria-pressed="${!S.prefs.notifOff}">On</button><button type="button" id="nOff" aria-pressed="${!!S.prefs.notifOff}">Off</button></div>
+<div class="row" style="margin-top:10px"><label class="note">Morning <input id="nAm" type="time" value="${S.prefs.am||'07:00'}" style="min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--card2);padding:0 8px"></label>
+<label class="note">Evening <input id="nPm" type="time" value="${S.prefs.pm||'20:30'}" style="min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--card2);padding:0 8px"></label>
+<button class="btn ghost" type="button" id="nTest">Test</button></div>`:''}`;
+  const ks=document.getElementById('kSave');
+  if(ks)ks.onclick=async()=>{const v=document.getElementById('kIn').value.trim();if(!/^sk-ant-/.test(v)){toast('That doesn’t look like an Anthropic key');return}
+    try{localStorage.setItem('recomp-key',v)}catch(e){}ks.textContent='Checking…';
+    try{await apiJSON('Reply with only this JSON: {"ok":true}');toast('Smart lookup is on')}catch(e){toast('Key didn’t work: '+String(e.message).slice(0,60));try{localStorage.removeItem('recomp-key')}catch(_){}}
+    renderSettings()};
+  const kd=document.getElementById('kDel');if(kd)kd.onclick=()=>{try{localStorage.removeItem('recomp-key')}catch(e){}renderSettings();toast('Key removed')};
+  const on=document.getElementById('nOn'),off=document.getElementById('nOff');
+  if(on){on.onclick=()=>{S.prefs.notifOff=false;save();scheduleNotifs();renderSettings()};off.onclick=()=>{S.prefs.notifOff=true;save();scheduleNotifs();renderSettings()};
+    document.getElementById('nAm').onchange=e=>{S.prefs.am=e.target.value;save();scheduleNotifs()};document.getElementById('nPm').onchange=e=>{S.prefs.pm=e.target.value;save();scheduleNotifs()};
+    document.getElementById('nTest').onclick=async()=>{try{let perm=await LN.requestPermissions();if(perm.display!=='granted'){toast('Notifications are blocked in Android settings');return}
+      const n=notifFor(today);await LN.schedule({notifications:[{id:99,title:n.title,body:n.body,schedule:{at:new Date(Date.now()+5000)}}]});toast('Test notification in 5 seconds')}catch(e){toast('Could not schedule')}}}
 }
 
 /* ---------------- smart log ---------------- */
@@ -702,7 +767,7 @@ function paintLog(){
   }).join('');
   out.innerHTML=(d.reply?`<div class="say2">${esc(d.reply)}</div>`:'')+(rows||'<p class="note">Nothing to save.</p>')+
     (d.entries.length?`<div class="acts"><button class="btn" type="button" id="logSave">Save</button><button class="btn ghost" type="button" id="logCancel" style="flex:0 0 auto">Cancel</button></div>`:'')+
-    (d.local?`<p class="note" style="margin:8px 0 0">Quick estimate from the built-in food list. Open the app inside Claude for the smart lookup.</p>`:'');
+    (d.local?`<p class="note" style="margin:8px 0 0">Quick estimate from the built-in food list. Turn on the smart lookup on the Progress tab.</p>`:'');
   const sv=document.getElementById('logSave');if(sv)sv.onclick=commitLog;
   const cc=document.getElementById('logCancel');if(cc)cc.onclick=()=>{LOG.draft=null;LOG.reply='';paintLog()};
 }
@@ -722,6 +787,7 @@ async function runLog(){
   let res=null;
   if(CL.sample){try{const v=await CL.sample.json(aiPrompt(text),{modelTier:'default'});res={entries:cleanEntries(v),reply:String(v&&v.reply||'').slice(0,300)}}
     catch(e){if(e&&e.code==='not_granted')CL.sample=null;else if(e&&e.code==='rate_limited')toast('Busy right now. Using the quick estimate.')}}
+  if(!res&&getKey()){try{const v=await apiJSON(aiPrompt(text));res={entries:cleanEntries(v),reply:String(v&&v.reply||'').slice(0,300)}}catch(e){toast('Smart lookup failed. Using the quick estimate.')}}
   if(!res){const l=localParse(text);res={entries:l.entries,reply:l.reply,local:true}}
   res.src=text;LOG.busy=false;LOG.draft=res;paintLog();
 }
@@ -1152,9 +1218,9 @@ let tm;P.addEventListener('scroll',()=>{clearTimeout(tm);tm=setTimeout(()=>{cons
 window.addEventListener('resize',()=>show((location.hash||'#today').slice(1),true));
 
 /* ---------------- init ---------------- */
-renderToday();renderCI();renderFR();renderCoach();renderWorkouts();wireLog();paintLog();renderChart();renderHist();
+renderToday();renderCI();renderFR();renderCoach();renderWorkouts();wireLog();paintLog();renderSettings();scheduleNotifs();renderChart();renderHist();
 const first=(location.hash||'').slice(1);requestAnimationFrame(()=>show(ids.includes(first)?first:'today',true));
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(!NATIVE&&'serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
 </script>
 </body>
