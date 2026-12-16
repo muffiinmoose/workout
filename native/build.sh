@@ -12,8 +12,6 @@ npx cap sync android
 M=android/app/src/main/AndroidManifest.xml
 sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />#' $M
 R=android/app/src/main/res
-rm -rf $R/mipmap-anydpi-v26
-rm -f $R/mipmap-*/ic_launcher_foreground.png
 cp -r res/* $R/
 VC=$(( RUN_NUMBER + 10 ))
 sed -i "s/versionCode 1$/versionCode $VC/; s/versionName \"1.0\"/versionName \"1.$VC\"/" android/app/build.gradle
