@@ -1,0 +1,17 @@
+00:00.243  blend            | Read blend: "/home/claude/r3d/char_f.blend"
+00:00.303  cycles           | WARNING CUEW initialization failed: Error opening the library
+00:06.486  render           | Saved: '/home/claude/r3d/out_f/x_hipthrust/f00.png'
+00:12.473  render           | Saved: '/home/claude/r3d/out_f/x_hipthrust/f01.png'
+00:18.403  render           | Saved: '/home/claude/r3d/out_f/x_hipthrust/f02.png'
+00:24.388  render           | Saved: '/home/claude/r3d/out_f/x_hipthrust/f03.png'
+00:30.354  render           | Saved: '/home/claude/r3d/out_f/x_hipthrust/f04.png'
+00:36.360  render           | Saved: '/home/claude/r3d/out_f/x_hipthrust/f05.png'
+00:42.472  render           | Saved: '/home/claude/r3d/out_f/x_hipthrust/f06.png'
+00:48.602  render           | Saved: '/home/claude/r3d/out_f/x_hipthrust/f07.png'
+00:54.705  render           | Saved: '/home/claude/r3d/out_f/x_hipthrust/f08.png'
+01:00.860  render           | Saved: '/home/claude/r3d/out_f/x_hipthrust/f09.png'
+01:06.998  render           | Saved: '/home/claude/r3d/out_f/x_hipthrust/f10.png'
+01:13.046  render           | Saved: '/home/claude/r3d/out_f/x_hipthrust/f11.png'
+01:19.084  render           | Saved: '/home/claude/r3d/out_f/x_hipthrust/f12.png'
+01:25.117  render           | Saved: '/home/claude/r3d/out_f/x_hipthrust/f13.png'
+01:41.320  render           | Saved: '/home/claude/r3d/out_f/x_hipthrust/still.png'

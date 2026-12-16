@@ -1,0 +1,5 @@
+x_hipthrust 92 KB anim 9 KB still
+f x_hipthrust 107s
+bpy                5.3.1
+numpy              2.5.5
+pillow             13.0.0
