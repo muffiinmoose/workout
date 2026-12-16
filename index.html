@@ -302,6 +302,8 @@ ul.pts{margin:0;padding-left:18px;display:grid;gap:6px}
 <div class="recent" id="recent"></div>
 <div id="logOut"></div></div></div>
 
+<div class="sec" id="wkSec" hidden><div class="card coach" id="wkBox"></div></div>
+
 <div class="sec" id="adjSec" hidden><div class="card coach" id="adjBox"></div></div>
 
 <div class="sec" id="coachSec" hidden><div class="card coach" id="coach"></div></div>
@@ -500,6 +502,23 @@ const HIIT={
  body:{n:'Bodyweight circuit',eq:'',d:'4 rounds · 30 sec jumping jacks, 30 sec mountain climbers, 30 sec rest',steps:()=>{const s=[];for(let i=0;i<4;i++){s.push({k:'work',t:30,w:'Jumping jacks',r:i+1});s.push({k:'work',t:30,w:'Mountain climbers',r:i+1});s.push({k:'rest',t:30,w:'Rest',r:i+1})}return s},rounds:4}
 };
 
+Object.assign(EX,{
+ x_bench:{n:'Barbell bench press',rng:[6,10],k:'w',u:'lb',rest:120,pat:'push_h',eq:['rack','bench'],lvl:2,c:'Eyes under the bar, feet planted, shoulder blades squeezed together. Lower the bar to your lower chest, touch, and press back up over your shoulders. Use the safeties.',m:['Chest'],s:['Triceps','Front delts']},
+ x_dbbench:{n:'Dumbbell bench press',rng:[8,12],k:'w',u:'lb',rest:90,pat:'push_h',eq:['db','bench'],lvl:1,c:'Lie on the bench with the dumbbells at your chest, palms toward your feet. Press up until your arms are straight, then lower slowly.',m:['Chest'],s:['Triceps','Front delts']},
+ x_deadlift:{n:'Barbell deadlift',rng:[5,8],k:'w',u:'lb',rest:150,pat:'hinge',eq:['rack'],lvl:3,c:'Bar over the middle of your feet. Hinge down, grip just outside your legs, chest up and back flat. Push the floor away and stand tall, keeping the bar against your legs.',m:['Glutes','Hamstrings','Lower back'],s:['Quads','Forearms','Traps']},
+ x_hipthrust:{n:'Barbell hip thrust',rng:[8,12],k:'w',u:'lb',rest:90,pat:'glute',eq:['bench','bar|rack'],lvl:2,c:'Upper back against the side of the bench, bar across your hips with a pad. Drive through your heels until your hips are level with your shoulders, squeeze, lower with control.',m:['Glutes'],s:['Hamstrings','Quads']},
+ x_bandpull:{n:'Band pull-apart',rng:[15,25],k:'r',rest:45,pat:'shoulder',eq:['bands'],lvl:1,c:'Hold the band at shoulder height with straight arms. Pull it apart until it touches your chest, squeeze your shoulder blades, return slowly.',m:['Rear delts','Mid back'],s:['Traps']},
+ x_bandwalk:{n:'Lateral band walk',rng:[10,20],k:'r',rest:45,pat:'glute',eq:['bands'],lvl:1,c:'Mini band just above your knees, hips back in a quarter squat. Step sideways without letting your knees cave. Steps each way.',m:['Glutes'],s:['Quads','Abs']},
+ x_pullup:{n:'Pull-up',rng:[3,10],k:'r',rest:120,pat:'pull_v',eq:['rack'],lvl:3,c:'Hang with straight arms, hands just wider than your shoulders. Pull your chest toward the bar until your chin clears it, lower all the way. Use a band under your knee if needed.',m:['Lats'],s:['Biceps','Mid back','Forearms']},
+ x_hang:{n:'Dead hang',rng:[20,60],k:'t',rest:60,pat:'grip',eq:['rack'],lvl:1,c:'Hang from the bar with straight arms and your shoulders slightly pulled down. Breathe. Great for climbing grip and shoulder health.',m:['Forearms','Lats'],s:['Abs']},
+ x_carry:{n:'Farmer carry',rng:[30,60],k:'t',rest:60,pat:'grip',eq:['db|kb'],lvl:1,c:'Heavy dumbbells or kettlebells at your sides, stand tall, walk with short steps (or march in place) without leaning. Builds grip and the trunk strength rucking needs.',m:['Forearms','Traps'],s:['Abs','Glutes','Calves']}
+});
+['x_bbthrust','x_bbsquat','x_bbrdl','x_bbfloor','x_bbpress','x_bbrow','x_bbcurl'].forEach(id=>{EX[id].eq=['bar|rack']});
+EQ.push(['bands','Resistance bands'],['rack','Squat rack, Olympic bar and plates'],['bench','Weight bench']);
+PAT_N.grip='Grip and carries';
+const ACTS=[['hike','Hiking'],['backpack','Backpacking trips'],['climb','Climbing'],['snowboard','Snowboarding'],['ski','Skiing'],['ruck','Rucking'],['milsim','Milsim / multi-day events'],['run','Running'],['bike','Road biking'],['mtb','Mountain biking'],['swim','Swimming'],['paddle','Kayak / paddle'],['surf','Surfing'],['yoga','Yoga'],['sports','Team sports'],['racquet','Tennis / pickleball'],['golf','Golf'],['hunt','Hunting / fishing'],['yard','Yard or job-site work']];
+const ACT_PH={hike:'I went hiking for ',backpack:'I was backpacking ',climb:'I went climbing for ',snowboard:'I went snowboarding for ',ski:'I went skiing for ',ruck:'I rucked with ',milsim:'Milsim event: ',run:'I ran ',bike:'I rode my bike for ',mtb:'I went mountain biking for ',swim:'I swam for ',paddle:'I paddled for ',surf:'I surfed for ',yoga:'I did yoga for ',sports:'I played ',racquet:'I played pickleball for ',golf:'I played golf, ',hunt:'I went hunting for ',yard:'I did yard work for '};
+
 /* ---------------- storage ---------------- */
 const KEY='recomp2';
 let S=(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}})();
@@ -515,6 +534,19 @@ const now=new Date();const today=new Date(now.getFullYear(),now.getMonth(),now.g
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],DAY=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],DAYL=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const fmtD=d=>`${MON[d.getMonth()]} ${d.getDate()}`;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* ---------------- US holidays (days off) ---------------- */
+const HOL=[['newyear','New Year’s Day',1],['mlk','Martin Luther King Jr. Day',0],['presidents','Presidents’ Day',0],['memorial','Memorial Day',1],['juneteenth','Juneteenth',0],['july4','Independence Day',1],
+  ['labor','Labor Day',1],['columbus','Columbus / Indigenous Peoples’ Day',0],['veterans','Veterans Day',0],['thanks','Thanksgiving',1],['blackfri','Day after Thanksgiving',0],['xmaseve','Christmas Eve',1],['xmas','Christmas Day',1],['nye','New Year’s Eve',1]];
+function nthDow(y,m,dow,n){const d=new Date(y,m,1);const off=(dow-d.getDay()+7)%7;return new Date(y,m,1+off+7*(n-1))}
+function lastDow(y,m,dow){const d=new Date(y,m+1,0);const off=(d.getDay()-dow+7)%7;return new Date(y,m,d.getDate()-off)}
+function holDates(y){const th=nthDow(y,10,4,4);return {newyear:new Date(y,0,1),mlk:nthDow(y,0,1,3),presidents:nthDow(y,1,1,3),memorial:lastDow(y,4,1),juneteenth:new Date(y,5,19),july4:new Date(y,6,4),
+  labor:nthDow(y,8,1,1),columbus:nthDow(y,9,1,2),veterans:new Date(y,10,11),thanks:th,blackfri:addDays(th,1),xmaseve:new Date(y,11,24),xmas:new Date(y,11,25),nye:new Date(y,11,31)}}
+function holOn(id){const p=(S.prefs||{}).hol;return p&&p[id]!==undefined?!!p[id]:!!(HOL.find(h=>h[0]===id)||[])[2]}
+const HOLC={};
+function holidayOn(k){if(HOLC[k]!==undefined)return HOLC[k];const d=parse(k);const H=holDates(d.getFullYear());let r=null;
+  for(const [id,nm] of HOL){if(holOn(id)&&key(H[id])===k){r=nm;break}}HOLC[k]=r;return r}
+function holClear(){Object.keys(HOLC).forEach(k=>delete HOLC[k])}
+
 const listJoin=a=>a.length<=1?a.join(''):a.length===2?a.join(' and '):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
 
 /* ---------------- profile + plan ---------------- */
@@ -530,7 +562,7 @@ function zachPlan(){
     tips:['Losing under 2 lb a week for 2 weeks: add steps or ruck time. Never eat below 1,800.','Losing over 3 lb a week after week 2, or lifts dropping or dizzy: eat 2,000 on more days.','If lifts stall or sleep gets worse, drop a HIIT session first.'],
     replaced:{}};
 }
-function zachProfile(){return {name:'Zach',fig:'m',sex:'m',age:33,ht:75,wt:230,goal:'lose',goalWt:202.5,focus:[],lift:[0,2,4],cardio:[1,5],minutes:60,exp:'some',
+function zachProfile(){return {name:'Zach',fig:'m',sex:'m',age:33,ht:75,wt:230,goal:'lose',goals:['lose','strength'],acts:['ruck','snowboard','hike'],goalWt:202.5,focus:[],lift:[0,2,4],cardio:[1,5],minutes:60,exp:'some',
   eq:['bowflex','trx','db','bar','kb','mball','ruck','bike','rower','tread'],dbMax:30,barMax:60,ruckLb:45,eat:'omad',tracker:'garmin',avoid:[],limits:'',startMode:'monday',created:'2026-12-12'}}
 const HAD_DATA=Object.keys(S.logs).length||Object.keys(S.weights).length||Object.keys(S.food||{}).length;
 if(!S.plan&&HAD_DATA){S.profile=zachProfile();S.plan=zachPlan();save()}
@@ -564,6 +596,10 @@ function dayPlan(d){
   const w=weekOf(d),dw=(d.getDay()+6)%7,dl=((PL.sets||{}).deload||[]).includes(w);
   let e=PL.week[dw]||{type:'rest'};
   const ad=key(d)===TK&&typeof adjToday==='function'?adjToday():null;
+  const evd=evOn(key(d));
+  const hn=holidayOn(key(d));
+  if(hn&&!evd)return {w,dw,dl,t:`${hn}`,txt:'Day off. No workout today. Enjoy it, and log what you eat if you feel like it.',kc:PL.kcal.rest,holiday:hn};
+  if(evd)return {w,dw,dl,t:evd.name,txt:`${evd.notes||''} Eat up today: about ${(Math.round(evBurn(evd)*0.5/50)*50).toLocaleString()} extra calories, plenty of carbs and water.`.trim(),kc:PL.kcal.rest,event:evd};
   if(ad&&ad.today&&ad.today!=='keep'){if(W[ad.today])e={type:'lift',wo:ad.today,fin:null,makeup:true};else if(ad.today==='cardio')e=Object.assign({type:'cardio'},ad.cardio||{t:'Cardio',txt:''});else if(ad.today==='rest')e={type:'rest',t:'Rest day',txt:'Recover today. An easy walk is fine.'}}
   if(e.type==='lift'){let wo=e.wo==='alt'?(w%2===1?'A':'B'):e.wo;if(!W[wo])wo='A';
     const fin=e.fin&&HIIT[e.fin]&&!dl&&(!e.finFrom||w>=e.finFrom)?e.fin:null;
@@ -688,6 +724,9 @@ function renderToday(){
   else pc.innerHTML=`<h3>${esc(tp.t)}</h3><p>${esc(tp.txt)}</p>`;
   const ta_=dayActs(TK);if(ta_.length)pc.innerHTML+=`<p style="margin-top:8px">Logged today: ${esc(ta_.map(a=>`${a.name} ${a.min>=90?Math.round(a.min/60*10)/10+' h':a.min+' min'}`).join(', '))}</p>`;
   if(!post&&!NEEDS_SETUP)pc.innerHTML+=`<button class="btn" type="button" data-else style="margin-left:${wo&&!allDone?'8px':'0'};background:rgba(255,255,255,.18);color:#fff">Did something else</button>`;
+  if(typeof renderRecap==='function')renderRecap();
+  if(tp.holiday&&!liftDone(TK)){pc.innerHTML=`<h3>${esc(tp.t)}</h3><p>${esc(tp.txt)}</p>`;document.getElementById('sessionSec').hidden=true}
+  if(tp.event){pc.innerHTML=`<h3>${esc(tp.t)}</h3><p>${esc(tp.txt)}</p><p class="note" style="color:#fff;opacity:.85">Log what you did when you can. Rough is fine.</p>`}
   const ad=S.adj[TK];const as=document.getElementById('adjSec');
   if(ad&&(ad.notes||[]).length&&!NEEDS_SETUP){as.hidden=false;document.getElementById('adjBox').innerHTML=`<div class="who">Today's adjustment</div>${ad.undone?'<p class="note">Turned off. You’re on the original plan today.</p>':ad.notes.map(n=>`<p>${esc(n)}</p>`).join('')}${!ad.undone&&ad.extra?`<p><b>Add:</b> ${esc(ad.extra)}</p>`:''}<button type="button" class="lnkb" data-adj="${ad.undone?'redo':'undo'}">${ad.undone?'Use the adjustment':'Undo, keep my original plan'}</button>`}
   else as.hidden=true;
@@ -709,7 +748,8 @@ function renderToday(){
   document.getElementById('finSec').hidden=true;
   sessionProg();
 }
-document.addEventListener('click',e=>{const b=e.target.closest('[data-else]');if(!b)return;const ta=document.getElementById('logIn');
+document.addEventListener('click',e=>{const c=e.target.closest('[data-actpick]');if(!c)return;const ta=document.getElementById('logIn');ta.value=(SESSION.wo?'Instead of the workout today ':'Today ')+(ACT_PH[c.dataset.actpick]||'I ');LOG.elseMode=false;paintLog();ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-else]');if(!b)return;LOG.elseMode=true;paintLog();const ta=document.getElementById('logIn');
   ta.value=SESSION.wo?`Instead of the workout today I `:'Today I ';document.getElementById('today').scrollTo({top:0,behavior:'smooth'});setTimeout(()=>{ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)},250)});
 document.addEventListener('click',e=>{if(e.target.closest('[data-setup]'))openSetup('new')});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-short]');if(!b)return;if(b.dataset.short==='1')S.meta.short[TK]=1;else delete S.meta.short[TK];save();renderToday();if(b.dataset.short==='1')toast('Short version: about 25 minutes')});
@@ -795,6 +835,7 @@ async function scheduleNotifs(){
     const [ah,am]=(S.prefs.am||'07:00').split(':').map(Number),[ph,pm]=(S.prefs.pm||'20:30').split(':').map(Number);
     const list=[],nowT=new Date();
     for(let i=0;i<28;i++){const d=addDays(today,i);if(d>END)break;
+      if(holidayOn(key(d)))continue;
       const a=new Date(d.getFullYear(),d.getMonth(),d.getDate(),ah,am);if(a>nowT){const n=notifFor(d);list.push({id:1000+i,title:n.title,body:n.body,schedule:{at:a,allowWhileIdle:true}})}
       const e=new Date(d.getFullYear(),d.getMonth(),d.getDate(),ph,pm);
       if(e>nowT&&!(i===0&&dayFood(TK).n))list.push({id:2000+i,title:'Log today',body:'Tell your coach what you ate and did today. One line is enough.',schedule:{at:e,allowWhileIdle:true}})
@@ -817,6 +858,9 @@ ${LN?`<h3 style="font-size:19px;margin-top:18px">Notifications</h3>
 <button class="btn ghost" type="button" id="nTest">Test</button></div>`:`<h3 style="font-size:19px;margin-top:18px">Reminders</h3>
 <p class="note" style="margin:6px 0 10px">Adds your workout days to your phone's calendar with an alert at the time you pick. On iPhone, tap the file and choose Add All.</p>
 <div class="row"><label class="note">Time <input id="cTime" type="time" value="${S.prefs.am||'07:30'}" style="min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--card2);padding:0 8px"></label><button class="btn ghost" type="button" id="cAdd">Add to calendar</button></div>`}
+<h3 style="font-size:19px;margin-top:18px">Days off</h3>
+<p class="note" style="margin:6px 0 8px">Ticked holidays get no workout, no reminders, and never count as a missed day.</p>
+<div class="eqs">${HOL.map(([id,nm])=>{const d=(()=>{let H=holDates(today.getFullYear())[id];if(H<today)H=holDates(today.getFullYear()+1)[id];return H})();return `<label class="eqr"><input type="checkbox" data-hol="${id}" ${holOn(id)?'checked':''}><span>${esc(nm)}</span><small style="margin-left:auto">${DAY[(d.getDay()+6)%7]} ${fmtD(d)}</small></label>`}).join('')}</div>
 ${HP&&PR.tracker!=='none'?`<h3 style="font-size:19px;margin-top:18px">Tracker data</h3>
 <p class="note" style="margin:6px 0 10px">${hcOn()?`Connected through Health Connect. Steps, sleep, resting heart rate, weigh-ins and workouts fill in on their own${S.prefs.hcLast?` (last pulled ${new Date(S.prefs.hcLast).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})})`:''}.`:`Pull steps, sleep, weigh-ins and workouts from ${PR.tracker==='garmin'?'Garmin Connect':'your tracker'} through Android's Health Connect. In ${PR.tracker==='garmin'?'Garmin Connect':'your tracker app'}, turn on sharing to Health Connect first.`}</p>
 <div class="row">${hcOn()?'<button class="btn ghost" type="button" id="hcSync">Pull now</button><button class="btn ghost" type="button" id="hcOff">Disconnect</button>':'<button class="btn" type="button" id="hcGo">Connect Health Connect</button>'}</div>`:''}`;
@@ -826,6 +870,7 @@ ${HP&&PR.tracker!=='none'?`<h3 style="font-size:19px;margin-top:18px">Tracker da
     try{await apiJSON('Reply with only this JSON: {"ok":true}');toast('Smart lookup is on')}catch(e){toast('Key didn’t work: '+String(e.message).slice(0,60));try{localStorage.removeItem('recomp-key')}catch(_){}}
     renderSettings()};
   const ca=document.getElementById('cAdd');if(ca)ca.onclick=()=>{S.prefs.am=document.getElementById('cTime').value||'07:30';save();addCalendar()};
+  box.querySelectorAll('[data-hol]').forEach(c=>c.onchange=()=>{S.prefs.hol=S.prefs.hol||{};S.prefs.hol[c.dataset.hol]=c.checked;save();holClear();renderEverything();scheduleNotifs()});
   const hg=document.getElementById('hcGo');if(hg)hg.onclick=hcConnect;
   const hs=document.getElementById('hcSync');if(hs)hs.onclick=()=>hcSync(14,true);
   const ho=document.getElementById('hcOff');if(ho)ho.onclick=()=>{S.prefs.hcOn=false;save();renderSettings();toast('Disconnected. Data already pulled stays.')};
@@ -844,6 +889,8 @@ const ACT=[ // local fallback: name aliases, MET, kind
  ['basketball','Basketball',6.5,'sport'],['soccer','Soccer',7,'sport'],['golf','Golf',4.3,'sport'],['pickleball|tennis','Pickleball/tennis',6,'sport'],
  ['walk|walking','Walking',3.5,'walk'],['ruck|rucking','Ruck',6.5,'ruck'],['yard work|yardwork|mowing','Yard work',4,'other'],
  ['lift|lifting|weights|workout a|workout b','Lifting',5,'lift'],['row|rowing','Rowing',7,'cardio'],['assault bike|airbike|sprints|hiit','HIIT',8,'hiit'],
+ ['climb|climbing|bouldering|boulder','Climbing',6.5,'sport'],['backpack|backpacking','Backpacking',7,'cardio'],['mountain bike|mountain biking|mtb','Mountain biking',8.5,'cardio'],
+ ['kayak|kayaking|paddle|paddling|canoe','Paddling',5,'cardio'],['surf|surfing','Surfing',4,'sport'],['yoga','Yoga',2.8,'other'],['milsim|airsoft','Milsim',6.5,'ruck'],['snowshoe|snowshoeing','Snowshoeing',7,'cardio'],
  ['fishing|hunting','Fishing/hunting',3,'other'],['work|construction|job site|jobsite','Job site work',4.5,'other']];
 function localParse(text){
   const t=text.toLowerCase();const out=[];let day=TK;
@@ -877,7 +924,8 @@ let LOG={busy:false,draft:null,reply:''};
 function dayLbl(k){return k===TK?'Today':k===YK?'Yesterday':`${DAY[(parse(k).getDay()+6)%7]} ${fmtD(parse(k))}`}
 const dayBtn=(k,i)=>`<button type="button" class="lday" data-lday="${i}" aria-label="Day: ${esc(dayLbl(k))}. Tap to change">${esc(dayLbl(k))} ▾</button>`;
 function recentMeals(){const out=[],seen=new Set();Object.keys(S.food).sort().reverse().forEach(k=>(S.food[k]||[]).slice().reverse().forEach(e=>{if(out.length>=6||!e.items||!e.items.length)return;const lbl=e.items.map(x=>x.name).join(', ');const sig=lbl.toLowerCase();if(seen.has(sig))return;seen.add(sig);out.push({lbl,e})}));return out}
-function paintRecent(){const el=document.getElementById('recent');if(!el)return;if(LOG.busy||LOG.draft){el.innerHTML='';return}const r=recentMeals();el._r=r;el.innerHTML=r.map((x,i)=>`<button type="button" data-rm="${i}" title="${esc(x.lbl)}">+ ${esc(x.lbl)}</button>`).join('')}
+function paintRecent(){const el=document.getElementById('recent');if(!el)return;if(LOG.busy||LOG.draft){el.innerHTML='';return}
+  if(LOG.elseMode){const mine=(PR.acts||[]);const L=[...mine,...ACTS.map(a=>a[0]).filter(a=>!mine.includes(a))].slice(0,12);el.innerHTML=L.map(a=>`<button type="button" data-actpick="${a}">${esc((ACTS.find(x=>x[0]===a)||[a,a])[1])}</button>`).join('');return}const r=recentMeals();el._r=r;el.innerHTML=r.map((x,i)=>`<button type="button" data-rm="${i}" title="${esc(x.lbl)}">+ ${esc(x.lbl)}</button>`).join('')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){const x=document.getElementById('recent')._r[+b.dataset.rm];if(!x)return;LOG.reply='';
     LOG.draft={entries:[{type:'food',day:TK,items:JSON.parse(JSON.stringify(x.e.items))}],reply:'',src:'Again: '+x.lbl};paintLog();return}
   const d=e.target.closest('[data-lday]');if(d&&LOG.draft){const en=LOG.draft.entries[+d.dataset.lday];const opts=[TK,YK,key(addDays(today,-2))];en.day=opts[(opts.indexOf(en.day)+1)%3];paintLog()}});
@@ -1017,7 +1065,7 @@ function renderCoach(){
     L.push(n?`${n} weigh-in${n>1?'s':''} logged before day one. Keep stepping on the scale every morning.`:'We start Monday. Weigh in every morning until then so we have a real starting number.')}
   else if(today<=END){
     const mon=addDays(today,-DOW);const missed=[],swapped=[];let done=0,due=0;
-    LIFT_DAYS.forEach(d=>{const day=addDays(mon,d);if(day>today)return;const k=key(day);
+    LIFT_DAYS.forEach(d=>{const day=addDays(mon,d);if(holidayOn(key(day)))return;if(day>today)return;const k=key(day);
       if(day<today){due++;if(liftDone(k))done++;else if(activeDay(k))swapped.push(`${DAY[d]} (${dayActs(k)[0].name.toLowerCase()})`);else missed.push(DAY[d])}else if(liftDone(k)){due++;done++}});
     // other active days this week (ruck days, extras)
     const extra=[];for(let d=0;d<=DOW;d++){const k=key(addDays(mon,d));if(!LIFT_DAYS.includes(d)&&activeDay(k))extra.push(dayActs(k).map(a=>`${a.name.toLowerCase()} ${a.min>=90?Math.round(a.min/60*10)/10+' h':a.min+' min'}`).join(', '))}
@@ -1043,7 +1091,7 @@ function renderCoach(){
 }
 
 /* ---------------- 1. self-adjusting calorie targets ---------------- */
-function kcFor(d){const v=kcBase(d);const a=key(d)===TK&&typeof adjToday==='function'?adjToday():null;return a&&a.kcal?Math.max(PL.kcal.floor,v+a.kcal):v}
+function kcFor(d){const p0=dayPlan(d);if(p0.event)return Math.round((PL.kcal.rest+evBurn(p0.event)*0.5)/50)*50;const v=kcBase(d);const a=key(d)===TK&&typeof adjToday==='function'?adjToday():null;return a&&a.kcal?Math.max(PL.kcal.floor,v+a.kcal):v}
 function kcBase(d){const p=dayPlan(d),T=S.prefs.tgt;if(T&&T.base&&!T.learning&&d>=addDays(START,14))return p.wo?T.lift:T.base;return p.kc||1800}
 function computeTarget(){
   if(today<addDays(START,14))return null;
@@ -1075,14 +1123,15 @@ function renderTargets(){
 function weekStats(mon){
   const days=[...Array(7)].map((_,i)=>addDays(mon,i)).filter(d=>d<=today);const ks=days.map(key);
   const lifts=ks.filter(liftDone).length,prot=ks.filter(k=>dayFood(k).p>=PROT).length,wts=ks.filter(k=>S.weights[k]).length;
-  return{ks,lifts,prot,wts};
+  const planned=Math.max(1,LIFT_DAYS.filter(d=>!holidayOn(key(addDays(mon,d)))).length);
+  return{ks,lifts,prot,wts,planned};
 }
 function ring(v,max,lbl,col){const f=Math.min(1,v/max),r=22,c=2*Math.PI*r;
   return `<div class="rg"><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="${r}" fill="none" stroke="var(--line)" stroke-width="7"/>${f>0?`<circle cx="28" cy="28" r="${r}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(c*f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 28 28)"/>`:''}</svg><b>${v}/${max}</b><small>${lbl}</small></div>`}
 function renderRings(){
   const el=document.getElementById('rings');if(!el)return;const sec=document.getElementById('ringSec');if(today<START||today>END){sec.hidden=true;return}
   sec.hidden=false;const s=weekStats(addDays(today,-DOW));
-  el.innerHTML=`<div class="who">Week ${WK}</div><div class="rgs">${ring(s.lifts,NLIFT,'Lifts','var(--accent)')}${ring(s.prot,7,`Protein ${PROT} g`,'var(--good)')}${ring(s.wts,7,'Weigh-ins','#4a8fd9')}</div>`;
+  el.innerHTML=`<div class="who">Week ${WK}</div><div class="rgs">${ring(s.lifts,s.planned,'Lifts','var(--accent)')}${ring(s.prot,7,`Protein ${PROT} g`,'var(--good)')}${ring(s.wts,7,'Weigh-ins','#4a8fd9')}</div>`;
 }
 
 /* ---------------- 5. waist + progress photos ---------------- */
@@ -1121,7 +1170,7 @@ function reportFor(mon){
     const top=a=>a.filter(Boolean).reduce((m,x)=>!m||score(e,x)>score(e,m)?x:m,null);if(score(e,top(S.logs[k][id]))>score(e,top(p.sets))+0.01)ups++});
   const wks=Object.keys(S.waist).filter(k=>ks.includes(k)).sort(),pwk=Object.keys(S.waist).filter(k=>k<ks[0]).sort();
   const L=[];
-  L.push(['Workouts',`${s.lifts} of ${NLIFT} lifts${acts.length?` + ${[...new Set(acts)].join(', ')}`:''}`,s.lifts>=NLIFT?'good':s.lifts>=NLIFT-1||acts.length?'warn':'bad']);
+  L.push(['Workouts',`${s.lifts} of ${s.planned} lifts${acts.length?` + ${[...new Set(acts)].join(', ')}`:''}`,s.lifts>=s.planned?'good':s.lifts>=s.planned-1||acts.length?'warn':'bad']);
   const tgE=target(end);if(av)L.push(['Weight',`${av.toFixed(1)} lb average${pav?` (${(av-pav>0?'+':'')}${(av-pav).toFixed(1)})`:''}${tgE?` · target ${tgE.toFixed(1)}`:''}`,tgE&&Math.abs(av-tgE)>1.5&&(PL.rate||0)*(av-tgE)<0?'warn':'good']);
   else L.push(['Weight','No weigh-ins','bad']);
   L.push(['Weigh-ins',`${s.wts} of 7 days`,s.wts>=5?'good':s.wts>=3?'warn':'bad']);
@@ -1131,12 +1180,12 @@ function reportFor(mon){
   if(ups)L.push(['Strength',`${ups} lift${ups>1?'s':''} went up`,'good']);
   if(wks.length&&pwk.length){const d=S.waist[wks[wks.length-1]]-S.waist[pwk[pwk.length-1]];L.push(['Waist',`${d>0?'+':''}${d.toFixed(2)} in`,d<=0?'good':'warn'])}
   let fix;
-  if(s.lifts<NLIFT-1)fix=`Get all ${NLIFT} lifts in. Put them on your calendar like a job: ${listJoin(LIFT_DAYS.map(i=>DAYL[i]))}, and use "Short on time" on busy days.`;
+  if(s.lifts<s.planned-1)fix=`Get all ${s.planned} lifts in. Put them on your calendar like a job: ${listJoin(LIFT_DAYS.map(i=>DAYL[i]))}, and use "Short on time" on busy days.`;
   else if(ap!=null&&ap<PROT-20)fix='Protein. Start your eating window with 50 g: a shake plus eggs, or a big portion of meat.';
   else if(s.wts<5)fix='Weigh in every morning. Seven numbers a week make the trend honest.';
   else if(fd.length<5)fix='Log your food every day, even the bad days. One line in the log box is enough.';
   else if(av&&tgE&&(PL.rate||0)<0&&av-tgE>1.5)fix='You’re behind pace. Tighten up weekend eating and add a 30 min walk on rest days.';
-  else if(s.lifts<NLIFT)fix='One more lift. You were close.';
+  else if(s.lifts<s.planned)fix='One more lift. You were close.';
   else fix='Nothing to fix. Same again next week, and beat one number on each lift.';
   return{title:`Week ${w} report card`,range:`${fmtD(mon)}–${fmtD(end)}`,L,fix};
 }
@@ -1159,21 +1208,24 @@ function origOf(id){const m=S.meta.swap[TK]||{};const o=Object.keys(m).find(k=>m
 function swapOpts(id){const o=origOf(id);const inPlan=new Set(G.steps.map(s=>s.id));return [o,...altsFor(o)].filter((x,i,a)=>a.indexOf(x)===i&&x!==id&&!inPlan.has(x)&&EX[x])}
 /* ---------------- plan builder (Claude first, built-in rules as the fallback) ---------------- */
 const GOALS={lose:'Lose fat',tone:'Tone up',gain:'Build muscle',strength:'Get stronger',fit:'Feel fitter'};
+function primaryGoal(g){g=g||[];return g.includes('lose')?'lose':g.includes('gain')?'gain':g.includes('tone')?'tone':g.includes('strength')?'strength':g.includes('fit')?'fit':null}
+const goalText=p=>((p.goals&&p.goals.length?p.goals:[p.goal]).filter(Boolean).map(g=>GOALS[g]).join(' + ')||'');
 function calcTargets(p){
   const kg=p.wt*0.4536,cm=p.ht*2.54,bmr=10*kg+6.25*cm-5*(p.age||35)+(p.sex==='f'?-161:5);
   const act=1.35+0.05*Math.min(6,(p.lift||[]).length+(p.cardio||[]).length*0.6);const tdee=bmr*act;
   const weeks=Math.max(4,p.weeks||12);let rate=0; // lb per week, negative = loss
-  if(p.goal==='lose'){const want=p.goalWt&&p.goalWt<p.wt?(p.wt-p.goalWt)/weeks:p.wt*0.006;rate=-Math.min(Math.max(want,0.5),Math.min(2,p.wt*0.01))}
+  const recomp=p.goal==='lose'&&(p.goals||[]).some(g=>g==='gain'||g==='strength');
+  if(p.goal==='lose'){const want=p.goalWt&&p.goalWt<p.wt?(p.wt-p.goalWt)/weeks:p.wt*0.006;rate=-Math.min(Math.max(want,0.5),Math.min(2,p.wt*(recomp?0.006:0.01)))}
   else if(p.goal==='gain')rate=0.4;else if(p.goal==='tone')rate=p.goalWt&&p.goalWt<p.wt?-Math.min(1,(p.wt-p.goalWt)/weeks):-0.4;
   const floor=Math.max(p.sex==='f'?1200:1500,Math.round(bmr*0.95/50)*50);
   let rest=Math.round((tdee+rate*500-100)/50)*50;rest=Math.max(rest,floor);const lift=rest+(p.goal==='gain'?250:200);
   const pw=p.goal==='lose'||p.goal==='tone'?(p.goalWt||p.wt*0.92):p.wt;
-  const protein=Math.min(220,Math.round(pw*(p.goal==='gain'||p.goal==='strength'?1.0:0.9)/5)*5);
+  const protein=Math.min(220,Math.round(pw*(p.goal==='gain'||p.goal==='strength'||recomp?1.0:0.9)/5)*5);
   return {bmr:Math.round(bmr),tdee:Math.round(tdee),rate:+rate.toFixed(2),kcal:{rest,lift,floor},protein};
 }
-const PREF={squat:['x_goblet','a1','x_bbsquat','x_split'],hinge:['b1','x_bbrdl','x_kbdl','x_slrdl','x_kbswing'],glute:['x_bbthrust','x_bridge','x_kick'],
-  push_h:['a2','x_bbfloor','a4','x_kneepu'],push_v:['x_stpress','b2','x_bbpress'],pull_h:['a3','x_dbrow','b4','x_bbrow'],pull_v:['b3','b4','x_dbrow'],
-  shoulder:['a5','x_rdfly','x_trxy'],bi:['a6h','b5c','x_bbcurl'],tri:['a6t','b5t','x_kickback'],core:['a7','x_plank','x_deadbug','b7','x_sideplank','x_birddog','x_twist'],calf:['x_calf'],cond:['x_kbswing','x_wallball','x_jj']};
+const PREF={squat:['x_goblet','a1','x_bbsquat','x_split'],hinge:['b1','x_bbrdl','x_kbdl','x_slrdl','x_kbswing'],glute:['x_hipthrust','x_bbthrust','x_bridge','x_bandwalk','x_kick'],
+  push_h:['a2','x_bench','x_dbbench','x_bbfloor','a4','x_kneepu'],push_v:['x_stpress','b2','x_bbpress'],pull_h:['a3','x_dbrow','b4','x_bbrow'],pull_v:['b3','x_pullup','b4','x_dbrow'],grip:['x_carry','x_hang'],
+  shoulder:['a5','x_rdfly','x_trxy','x_bandpull'],bi:['a6h','b5c','x_bbcurl'],tri:['a6t','b5t','x_kickback'],core:['a7','x_plank','x_deadbug','b7','x_sideplank','x_birddog','x_twist'],calf:['x_calf'],cond:['x_kbswing','x_wallball','x_jj']};
 function usable(id,p){const e=EX[id];if(!e)return false;if((p.avoid||[]).includes(id))return false;const q=e.eq||[];
   if(!q.every(x=>x.split('|').some(y=>(p.eq||[]).includes(y))))return false;if(p.exp==='new'&&e.lvl>=3)return false;return true}
 function pick(pat,p,used){const L=(PREF[pat]||[]).concat(Object.keys(EX).filter(id=>EX[id].pat===pat));
@@ -1182,9 +1234,9 @@ function pick(pat,p,used){const L=(PREF[pat]||[]).concat(Object.keys(EX).filter(
 function localPlan(p){
   const t=calcTargets(p);const used=new Set();const glutes=(p.focus||[]).includes('glutes'),arms=(p.focus||[]).includes('arms'),core=(p.focus||[]).includes('core');
   const strong=p.goal==='strength'||p.goal==='gain';
-  if(strong){PREF.squat=['x_bbsquat','a1','x_goblet','x_split'];PREF.hinge=['x_bbrdl','b1','x_kbdl','x_slrdl'];PREF.push_v=['x_bbpress','x_stpress','b2']}
+  if(strong){PREF.squat=['x_bbsquat','a1','x_goblet','x_split'];PREF.hinge=['x_deadlift','x_bbrdl','b1','x_kbdl','x_slrdl'];PREF.push_v=['x_bbpress','x_stpress','b2'];PREF.push_h=['x_bench','a2','x_dbbench','x_bbfloor','a4']}
   const slotsA=['squat','push_h','pull_h',glutes?'glute':'shoulder',['bi','tri'],'core'],slotsB=['hinge','push_v','pull_v',glutes?'glute':'pull_h',arms?['bi','tri']:'shoulder','core'];
-  if(core)slotsA.push('core');if(glutes&&p.minutes>=40)slotsB.splice(1,0,'squat');
+  if(core)slotsA.push('core');if((p.acts||[]).some(a=>['climb','ruck','milsim','backpack','hike'].includes(a)))slotsB.splice(slotsB.length-1,0,'grip');if(glutes&&p.minutes>=40)slotsB.splice(1,0,'squat');
   const mk=sl=>sl.map(s=>Array.isArray(s)?s.map(x=>pick(x,p,used)).filter(Boolean):[pick(s,p,used)].filter(Boolean)).filter(g=>g.length);
   const workouts={A:mk(slotsA),B:mk(slotsB)};
   const lift=(p.lift&&p.lift.length?p.lift:[0,2,4]).slice().sort();const cardio=(p.cardio||[]).filter(d=>!lift.includes(d));
@@ -1209,10 +1261,11 @@ function localPlan(p){
 function libForPrompt(p){return Object.entries(EX).filter(([id])=>usable(id,p)).map(([id,e])=>`${id} | ${e.n} | ${PAT_N[e.pat]} | ${e.m.join('/')} | level ${e.lvl}${e.k==='t'?' | timed':''}`).join('\n')}
 function profileText(p){
   return `Name: ${p.name||'(not given)'}; ${p.sex==='f'?'female':'male'}, ${p.age||'?'} years, ${Math.floor(p.ht/12)}'${p.ht%12}", ${p.wt} lb.
-Goal: ${GOALS[p.goal]}${p.goalWt?`, target ${p.goalWt} lb`:''}, over ${p.weeks||12} weeks starting ${p.start}. Focus: ${(p.focus||[]).join(', ')||'none'}.
+Goals: ${goalText(p)}${p.goalWt?`, target ${p.goalWt} lb`:''}, over ${p.weeks||12} weeks starting ${p.start}. Focus: ${(p.focus||[]).join(', ')||'none'}.
 Experience: ${p.exp}. Sessions: about ${p.minutes} min. Lifting days: ${(p.lift||[]).map(d=>DAYL[d]).join(', ')}. Cardio days: ${(p.cardio||[]).map(d=>DAYL[d]).join(', ')||'none'}.
 Equipment: ${(p.eq||[]).map(x=>(EQ.find(q=>q[0]===x)||[x,x])[1]).join(', ')||'none (bodyweight only)'}${p.eq.includes('db')?`; dumbbells up to ${p.dbMax||30} lb each`:''}${p.eq.includes('bar')?`; barbell up to about ${p.barMax||60} lb`:''}${p.eq.includes('ruck')?`; ruck ${p.ruckLb||30} lb`:''}.
 Eating: ${p.eat==='omad'?'one meal a day':p.eat==='16:8'?'16:8 window':'regular meals'}. Fitness tracker: ${p.tracker}.
+Other activities they do: ${(p.acts||[]).map(a=>(ACTS.find(x=>x[0]===a)||[a,a])[1]).join(', ')||'none given'}. Coming up: ${(S.events||[]).filter(e=>e.end>=TK).map(e=>`${e.name} ${e.start}${e.end!==e.start?' to '+e.end:''}${e.load?` (${e.load} lb load)`:''}`).join('; ')||'nothing scheduled'}.
 Never use these exercises: ${(p.avoid||[]).map(id=>EX[id]?EX[id].n:id).join(', ')||'none'}. Injuries / limits / dislikes: ${p.limits||'none'}.${p.about?`\nTheir setup answers, in their own words:\n${p.about}`:''}`}
 const PLAN_JSON=`{"title":"","summary":"two sentences on why this plan fits them","workouts":{"A":[["id"],["id","id"]],"B":[["id"]]},
 "week":[{"type":"lift","wo":"A","fin":"sprints|row|circuit|incline|body|null","finFrom":1},{"type":"cardio","t":"short title","txt":"what to do, one sentence"},{"type":"rest","t":"Rest day","txt":""}],
@@ -1229,6 +1282,7 @@ Rules:
 - "week" has 7 entries, Monday first. Lifting days get "wo":"A","B" or "alt" (alternates A and B by week; use it when there are 3 lifting days). Put cardio on their cardio days, rest on the others.
 - New lifters: 2 sets for the first 2 weeks. Use a deload week (one fewer set, no finisher) around 60% of the way through plans of 10+ weeks.
 - checkpoints: start, two midpoints and the end date with realistic target weights (lose about 0.5–1% of body weight a week at most). Empty list if weight is not the goal.
+- Work with their other activities: a regular weekend hike or ride can be a cardio day, climbing wants pulling and grip work, rucking and multi-day events want loaded carries, legs and progressive rucks, snow sports want legs and core. Build up toward any event coming up.
 - tips: 2–4 short "if this happens, do that" rules.
 ${extra?`They also said: """${extra.replace(/"""/g,'"')}"""\n`:''}Return ONLY JSON in this shape: ${PLAN_JSON}`;
 }
@@ -1258,8 +1312,9 @@ function cleanPlan(v,p,fallback){
   if(Array.isArray(v.changes))P.changes=v.changes.filter(x=>typeof x==='string').map(x=>x.slice(0,200)).slice(0,6);
   P.by='claude';return P;
 }
+let LASTERR='';
 async function askClaude(prompt,big){
-  if(CL.sample){try{return await CL.sample.json(prompt,{modelTier:big?'default':'fast'})}catch(e){if(e&&e.code==='not_granted')CL.sample=null}}
+  if(CL.sample){try{return await CL.sample.json(prompt,{modelTier:big?'default':'quick'})}catch(e){LASTERR=e&&(e.code||e.message)||'error';if(e&&e.code==='not_granted')CL.sample=null;if(!getKey())throw e}}
   if(getKey())return await apiJSON(prompt,big?'claude-sonnet-5-5':'claude-haiku-5-5',big?6000:1500);
   return null;
 }
@@ -1301,10 +1356,10 @@ Return ONLY JSON in this shape, plus "changes": ["one short line per change, pla
 /* ---------------- first-run setup ---------------- */
 const SU={step:0,p:null,plan:null,busy:false,mode:'new'};
 function suDefaults(){const nx=addDays(today,(7-DOW)%7||7);
-  return {name:'',fig:null,sex:null,age:null,ht:66,wt:null,goal:null,goalWt:null,weeks:12,focus:[],lift:[0,2,4],cardio:[1,5],minutes:40,exp:'some',
+  return {name:'',fig:null,sex:null,age:null,ht:66,wt:null,goal:null,goals:[],acts:[],goalWt:null,weeks:12,focus:[],lift:[0,2,4],cardio:[1,5],minutes:40,exp:'some',
     eq:['bowflex','trx','db','bar','kb','mball','ruck','bike','rower','tread'],dbMax:30,barMax:60,ruckLb:30,eat:'regular',tracker:'none',avoid:[],limits:'',startMode:DOW===0?'today':'monday',start:DOW===0?TK:key(nx)}}
 function openSetup(mode){SU.mode=mode||'new';SU.step=0;SU.plan=null;SU.phase=smartOn()?'ai':'form';SU.a=0;SU.ans={};SU.note='';SU.warned=null;SU.p=mode==='redo'&&S.profile?JSON.parse(JSON.stringify(S.profile)):suDefaults();
-  if(mode==='redo'){SU.p.wt=(S.weights[Object.keys(S.weights).sort().pop()])||SU.p.wt;SU.p.startMode=DOW===0?'today':'monday';SU.p.goalWt=SU.p.goalWt||null}
+  if(mode==='redo'){SU.p.goals=SU.p.goals||(SU.p.goal?[SU.p.goal]:[]);SU.p.acts=SU.p.acts||[];SU.p.wt=(S.weights[Object.keys(S.weights).sort().pop()])||SU.p.wt;SU.p.startMode=DOW===0?'today':'monday';SU.p.goalWt=SU.p.goalWt||null}
   document.getElementById('setup').hidden=false;document.body.style.overflow='hidden';paintSU()}
 function closeSetup(){document.getElementById('setup').hidden=true;document.body.style.overflow=''}
 const chip=(f,v,lbl,on)=>`<button type="button" class="chp" data-su="${f}" data-v="${esc(String(v))}" aria-pressed="${!!on}">${esc(lbl)}</button>`;
@@ -1327,7 +1382,7 @@ ${smartOn()?'':`<details class="fold" style="margin-top:12px"><summary>Set up by
 <label class="ql">Height<span class="hrow"><select class="qi" id="suFt">${[4,5,6,7].map(x=>`<option ${x===fi?'selected':''}>${x}</option>`).join('')}</select><small>ft</small><select class="qi" id="suIn">${[...Array(12).keys()].map(x=>`<option ${x===inch?'selected':''}>${x}</option>`).join('')}</select><small>in</small></span></label>
 <label class="ql">Weight<input class="qi" id="suWt" type="number" inputmode="decimal" step="0.1" value="${p.wt||''}" placeholder="lb"></label></div>${next()}`;
   }else if(st===1){T.textContent='Your goal';
-    b.innerHTML=`<h2>What are you going for?</h2><div class="opts col">${Object.entries(GOALS).map(([k,v])=>chip('goal',k,v,p.goal===k)).join('')}</div>
+    b.innerHTML=`<h2>What are you going for?</h2><p class="sub2">Pick as many as you like.</p><div class="opts col">${Object.entries(GOALS).map(([k,v])=>chip('goals',k,v,(p.goals||[]).includes(k))).join('')}</div>
 <label class="ql" for="suGw">Goal weight <span class="note">(optional)</span></label><input class="qi" id="suGw" type="number" inputmode="decimal" step="0.5" value="${p.goalWt||''}" placeholder="lb">
 <div class="ql">How long?</div><div class="opts">${[8,12,16].map(w=>chip('weeks',w,`${w} weeks`,p.weeks===w)).join('')}</div>
 <div class="ql">Anything to focus on? <span class="note">(optional)</span></div><div class="opts">${[['glutes','Glutes and legs'],['arms','Arms'],['core','Core'],['back','Back and posture'],['cardio','Cardio fitness']].map(([k,v])=>chip('focus',k,v,p.focus.includes(k))).join('')}</div>${next()}`;
@@ -1336,6 +1391,7 @@ ${smartOn()?'':`<details class="fold" style="margin-top:12px"><summary>Set up by
 <div class="ql">Cardio days <span class="note">(walks, rucks, bike)</span></div><div class="opts days">${DAY.map((d,i)=>chip('cardio',i,d,p.cardio.includes(i))).join('')}</div>
 <div class="ql">How long per workout?</div><div class="opts">${[[25,'25 min'],[40,'40 min'],[60,'60 min']].map(([v,l])=>chip('minutes',v,l,p.minutes===v)).join('')}</div>
 <div class="ql">Lifting experience</div><div class="opts">${[['new','New to it'],['some','Some'],['experienced','A lot']].map(([v,l])=>chip('exp',v,l,p.exp===v)).join('')}</div>
+<div class="ql">Other things you do <span class="note">(optional)</span></div><div class="opts">${ACTS.map(([k,v])=>chip('acts',k,v,(p.acts||[]).includes(k))).join('')}</div>
 <div class="ql">Start</div><div class="opts">${chip('startMode','today','Today',p.startMode==='today')}${DOW?chip('startMode','monday','Next Monday',p.startMode==='monday'):''}</div>${next()}`;
   }else if(st===3){T.textContent='Your gear';
     b.innerHTML=`<h2>What do you have?</h2><p class="sub2">Untick anything you don't want to use.</p><div class="eqs">${EQ.map(([k,v])=>`<label class="eqr"><input type="checkbox" data-eq="${k}" ${p.eq.includes(k)?'checked':''}><span>${esc(v)}</span>${k==='db'?`<input class="qi sm" id="suDb" type="number" inputmode="numeric" value="${p.dbMax||30}" aria-label="Heaviest dumbbell in pounds"><small>lb max</small>`:k==='bar'?`<input class="qi sm" id="suBar" type="number" inputmode="numeric" value="${p.barMax||60}" aria-label="Heaviest barbell in pounds"><small>lb max</small>`:k==='ruck'?`<input class="qi sm" id="suRuck" type="number" inputmode="numeric" value="${p.ruckLb||30}" aria-label="Ruck weight in pounds"><small>lb</small>`:''}</label>`).join('')}</div>${next()}`;
@@ -1353,7 +1409,7 @@ ${mode==='none'?`<label class="ql" for="suKey">Anthropic API key <span class="no
   }else{T.textContent='Your plan';b.innerHTML=planPreview(SU.plan,p)+`<div class="cta"><button class="btn" type="button" data-su-go="accept">${SU.mode==='revise'?'Use this plan':'Start this plan'}</button></div>
 <label class="ql" for="suChange">Want something different?</label><textarea class="qi" id="suChange" rows="2" placeholder="e.g. more glutes, no barbell squats, shorter workouts"></textarea>
 <div class="cta"><button class="btn ghost" type="button" data-su-go="rebuild">${smartOn()?'Ask Claude to change it':'Rebuild'}</button>${SU.mode!=='new'?'<button class="lnk" type="button" data-su-go="cancel">Keep my current plan</button>':''}</div>`}
-  b.scrollTop=0;
+  const vw='f'+SU.step;if(SU._vw!==vw){b.scrollTop=0;SU._vw=vw}
 }
 function planPreview(P,p){
   const woName=wo=>wo==='alt'?'A or B (alternating weeks)':wo;
@@ -1374,7 +1430,7 @@ function suRead(){if(SU.phase==='ai'){aiRead();return}const p=SU.p,v=id=>{const 
 }
 function suCheck(){const p=SU.p;
   if(SU.step===0){if(!p.fig)return 'Pick male or female';if(!(p.age>=13&&p.age<=95))return 'Enter your age';if(!(p.wt>=80&&p.wt<=500))return 'Enter your weight in pounds'}
-  if(SU.step===1&&!p.goal)return 'Pick a goal';
+  if(SU.step===1&&!(p.goals||[]).length)return 'Pick at least one goal';
   if(SU.step===2&&p.lift.length<2)return 'Pick at least 2 lifting days';
   return null}
 document.getElementById('setup').addEventListener('click',async ev=>{
@@ -1382,11 +1438,12 @@ document.getElementById('setup').addEventListener('click',async ev=>{
   if(c){suRead();const f=c.dataset.su,v=c.dataset.v;const num=/^\d+$/.test(v)?+v:v;
     if(Array.isArray(p[f])){const i=p[f].indexOf(num);if(i>=0)p[f].splice(i,1);else p[f].push(num);if(f==='lift')p.cardio=p.cardio.filter(x=>x!==num);if(f==='cardio')p.lift=p.lift.filter(x=>x!==num)}
     else p[f]=num;
+    if(f==='goals')p.goal=primaryGoal(p.goals);
     if(f==='startMode')p.start=num==='today'?TK:key(addDays(today,(7-DOW)%7||7));
     paintSU();return}
   const un=ev.target.closest('[data-unav]');if(un){suRead();SU.p.avoid=SU.p.avoid.filter(x=>x!==un.dataset.unav);paintSU();return}
   const g=ev.target.closest('[data-su-go]');if(!g)return;const a=g.dataset.suGo;
-  if(a==='anext'||a==='abuild'){aiGo(a);return}
+  if(a==='anext'||a==='abuild'||a==='aretry'){aiGo(a);return}
   if(a==='aikey'){const k=document.getElementById('suKey0');const v=k&&k.value.trim();if(!/^sk-ant-/.test(v||'')){toast('That doesn’t look like an Anthropic key');return}
     try{localStorage.setItem('recomp-key',v)}catch(e){}g.textContent='Checking…';try{await apiJSON('Reply with only this JSON: {"ok":true}');SU.phase='ai';SU.a=0;toast('Claude is on');paintSU()}catch(e){try{localStorage.removeItem('recomp-key')}catch(_){}toast('Key didn’t work');g.textContent='Use Claude'}return}
   if(a==='next'){suRead();const er=suCheck();if(er){toast(er);return}SU.step++;paintSU()}
@@ -1423,6 +1480,7 @@ const AIQ=[
  {k:'about',t:'About you',h:'Tell me about yourself',ph:"e.g. I'm Ana, 31, 5'5\" and about 150 lb. Desk job, I walk the dog most days. Had a baby two years ago.",fig:true},
  {k:'goal',t:'Your goal',h:'What do you want out of this, and by when?',ph:'e.g. Tone up and get my strength back, lose about 10 lb by spring. I care most about my legs and core.'},
  {k:'week',t:'Your week',h:'When can you work out, and for how long?',ph:'e.g. Monday, Wednesday and Thursday after the kids are down, 30–40 minutes. Weekends are busy. I have done some lifting before.'},
+ {k:'acts',t:'Everything else',h:'What else do you do that keeps you moving?',ph:'e.g. Hike most weekends, a few backpacking trips a year, snowboard trips in winter, getting back into climbing this spring, multi-day milsim events with a heavy ruck.'},
  {k:'gear',t:'Your gear',h:'What do you have?',gear:true,ph:'Anything else about your gear? (optional)'},
  {k:'food',t:'Food and limits',h:'How do you eat, and what should I work around?',ph:"e.g. Three meals, I snack at night. Bad left knee, and I hate burpees and lunges.",tracker:true}];
 function paintAI(){
@@ -1446,21 +1504,58 @@ ${SU.note?`<div class="say2">${esc(SU.note)}</div>`:''}
 <div class="row3" style="grid-template-columns:1.6fr 1fr 0.8fr"><label class="ql">Height<span class="hrow"><select class="qi" id="cFt">${[4,5,6,7].map(x=>`<option ${x===fi?'selected':''}>${x}</option>`).join('')}</select><small>ft</small><select class="qi" id="cIn">${[...Array(12).keys()].map(x=>`<option ${x===inch?'selected':''}>${x}</option>`).join('')}</select><small>in</small></span></label>
 <label class="ql">Goal weight<input class="qi" id="cGw" type="number" inputmode="decimal" value="${p.goalWt||''}" placeholder="optional"></label><label class="ql">Weeks<input class="qi" id="cWk" type="number" inputmode="numeric" value="${p.weeks||12}"></label></div>
 <div class="ql">Body</div><div class="opts">${chip('fig','m','Male',p.fig==='m')}${chip('fig','f','Female',p.fig==='f')}</div>
-<div class="ql">Goal</div><div class="opts">${Object.entries(GOALS).map(([k,v])=>chip('goal',k,v,p.goal===k)).join('')}</div>
+<div class="ql">Goals <span class="note">(pick any)</span></div><div class="opts">${Object.entries(GOALS).map(([k,v])=>chip('goals',k,v,(p.goals||[]).includes(k))).join('')}</div>
+<div class="ql">Other things you do</div><div class="opts">${ACTS.map(([k,v])=>chip('acts',k,v,(p.acts||[]).includes(k))).join('')}</div>
 <div class="ql">Lifting days</div><div class="opts days">${DAY.map((d,i)=>chip('lift',i,d,p.lift.includes(i))).join('')}</div>
 <div class="ql">Cardio days</div><div class="opts days">${DAY.map((d,i)=>chip('cardio',i,d,p.cardio.includes(i))).join('')}</div>
 <div class="row3"><label class="ql">Minutes<input class="qi" id="cMin" type="number" inputmode="numeric" value="${p.minutes||40}"></label><div style="grid-column:span 2"><div class="ql">Experience</div><div class="opts">${[['new','New'],['some','Some'],['experienced','A lot']].map(([v,l])=>chip('exp',v,l,p.exp===v)).join('')}</div></div></div>
 <div class="ql">Start</div><div class="opts">${chip('startMode','today','Today',p.startMode==='today')}${DOW?chip('startMode','monday','Next Monday',p.startMode==='monday'):''}</div>
 <label class="ql" for="cLim">Work around</label><textarea class="qi" id="cLim" rows="2">${esc(p.limits||'')}</textarea>
 ${(p.avoid||[]).length?`<div class="ql">Leaving out</div><div class="opts">${p.avoid.map(id=>`<button type="button" class="chp" data-unav="${esc(id)}" aria-pressed="true">${esc(EX[id]?EX[id].n:id)} ✕</button>`).join('')}</div>`:''}
-<div class="cta"><button class="btn" type="button" data-su-go="abuild">Looks right, build my plan</button></div>`}
-  b.scrollTop=0;
+${SU.parsed==='local'&&smartOn()?'<p style="margin:12px 0 0"><button type="button" class="lnkb" data-su-go="aretry">Try reading it with Claude again</button></p>':''}<div class="cta"><button class="btn" type="button" data-su-go="abuild">Looks right, build my plan</button></div>`}
+  const vw='a'+SU.a;if(SU._vw!==vw){b.scrollTop=0;SU._vw=vw}
 }
 function aiRead(){const p=SU.p,v=id=>{const e=document.getElementById(id);return e?e.value:null};
   if(SU.a<AIQ.length){const t=document.getElementById('aiAns');if(t){SU.ans=SU.ans||{};SU.ans[AIQ[SU.a].k]=t.value.trim().slice(0,800)}
     if(AIQ[SU.a].gear)p.eq=[...document.querySelectorAll('[data-eq]')].filter(x=>x.checked).map(x=>x.dataset.eq)}
   else if(SU.a>AIQ.length){p.name=(v('cName')||'').trim().slice(0,30);p.age=+v('cAge')||null;p.wt=+v('cWt')||null;p.ht=(+v('cFt'))*12+(+v('cIn'));
     const g=+v('cGw');p.goalWt=g>=80&&g<=500?g:null;p.weeks=Math.min(52,Math.max(4,+v('cWk')||12));p.minutes=Math.min(120,Math.max(15,+v('cMin')||40));p.limits=(v('cLim')||'').trim().slice(0,400);p.sex=p.fig}}
+// Built-in reading of the setup answers, used when Claude can't be reached so typed answers still count
+function localAbout(p){
+  const A=SU.ans||{},all=Object.values(A).join(' \n ').toLowerCase(),raw=Object.values(A).join(' \n ');
+  const n=(re,t=all)=>{const m=t.match(re);return m?m:null};let got=0;
+  let m=n(/(?:[Ii]'?m|[Ii] am|[Nn]ame is|[Cc]all me|[Nn]ame'?s)\s+([A-Z][a-z]{1,20})/,raw);if(m&&!/^(a|an|the|not|about|trying|looking|going|pretty|very|in|on|at)$/i.test(m[1])){p.name=m[1];got++}
+  m=n(/(\d{3}(?:\.\d)?)\s*(?:lb|lbs|pounds)\b/)||n(/\bweigh(?:t|s)?\s*(?:is|about|around|~)?\s*(\d{2,3}(?:\.\d)?)/);if(m&&+m[1]>=80&&+m[1]<=500){p.wt=+m[1];got++}
+  else{m=n(/(\d{2,3}(?:\.\d)?)\s*kg\b/);if(m){p.wt=Math.round(+m[1]*2.2046);got++}}
+  m=n(/\b([4-7])\s*(?:'|ft|feet|foot)\s*(\d{1,2})?/);if(m){p.ht=(+m[1])*12+(+(m[2]||0));got++}else{m=n(/\b(1[4-9]\d|2[01]\d)\s*cm\b/);if(m){p.ht=Math.round(+m[1]/2.54);got++}}
+  const ab=(A.about||'').toLowerCase().replace(/\b[4-7]\s*(?:'|ft|feet|foot)\s*\d{0,2}\s*(?:"|in|inches)?/g,' ');
+  m=n(/\b(\d{2})\s*(?:years?|yrs?|y\/o|yo)\b/)||n(/(?:i'?m|i am|age)\s*(\d{2})\b(?!\s*(?:lb|lbs|kg|'|ft|in|min))/)||n(/(?:^|[\s,])(\d{2})(?=[\s,.;]|$)(?!\s*(?:lb|lbs|kg|'|ft|in|min|%|weeks?|pounds))/,ab);if(m&&+m[1]>=13&&+m[1]<=95){p.age=+m[1];got++}
+  if(!p.fig){if(/\b(woman|female|mom|mother|girl|she)\b/.test(all))p.fig='f';else if(/\b(man|male|dad|father|guy|he)\b/.test(all))p.fig='m'}p.sex=p.fig;
+  const g=(A.goal||'').toLowerCase();
+  const gl=[];if(/all of (the|them)|everything|all the above/.test(g))gl.push('lose','tone','gain','strength','fit');if(/lose|fat|weight loss|cut|slim|drop/.test(g))gl.push('lose');if(/tone|toned|lean out|shape/.test(g))gl.push('tone');if(/muscle|bulk|gain|bigger|mass|keep my muscle/.test(g))gl.push('gain');if(/strong|strength|lift more/.test(g))gl.push('strength');if(/fit|health|energy|cardio|stamina|endurance/.test(g))gl.push('fit');
+  if(gl.length){p.goals=[...new Set(gl)];p.goal=primaryGoal(p.goals);got++}
+  const aa=(A.acts||'').toLowerCase();const am={hike:/hik/,backpack:/backpack/,climb:/climb|boulder/,snowboard:/snowboard/,ski:/\bski/,ruck:/ruck/,milsim:/milsim|airsoft/,run:/\brun|jog/,bike:/\bbik|cycl|road ride/,mtb:/mountain bik|mtb/,swim:/swim/,paddle:/kayak|paddle|canoe/,surf:/surf/,yoga:/yoga/,sports:/basketball|soccer|softball|hockey|league/,racquet:/tennis|pickleball/,golf:/golf/,hunt:/hunt|fish/,yard:/yard|job ?site|construction/};
+  const ac=Object.keys(am).filter(k=>am[k].test(aa));if(ac.length)p.acts=ac;
+  m=n(/(?:lose|drop|down)\s*(?:about|around|~)?\s*(\d{1,3})\s*(?:lb|lbs|pounds)/,g);if(m&&p.wt)p.goalWt=Math.round(p.wt-+m[1]);else{m=n(/(?:to|get to|reach|goal(?: weight)?(?: of| is)?)\s*(\d{3})\b/,g);if(m)p.goalWt=+m[1]}
+  m=n(/(\d{1,2})\s*weeks?/,g)||n(/(\d{1,2})\s*months?/,g);if(m)p.weeks=Math.min(52,Math.max(4,/month/.test(m[0])?Math.round(+m[1]*4.3):+m[1]));
+  const f=[];if(/glute|butt|booty|legs?\b|thigh/.test(all))f.push('glutes');if(/\barms?\b|biceps|triceps/.test(all))f.push('arms');if(/\bcore\b|abs\b|belly|stomach/.test(all))f.push('core');if(/posture|back\b/.test(all))f.push('back');if(/cardio|endurance|stamina|run/.test(g))f.push('cardio');if(f.length)p.focus=f;
+  const w=(A.week||'').toLowerCase(),D=[/\bmon/,/\btue/,/\bwed/,/\bthu/,/\bfri/,/\bsat/,/\bsun/];
+  if(/weekdays/.test(w)){p.lift=[0,2,4]}
+  const days=D.map((r,i)=>r.test(w)?i:-1).filter(i=>i>=0);
+  if(days.length){const segs=w.split(/[.;,]|\band then\b|\bplus\b/);const ld=[],cd=[];
+    segs.forEach(sg=>{const ds=D.map((r,i)=>r.test(sg)?i:-1).filter(i=>i>=0);(/ruck|walk|run|cardio|bike|hike|swim|jog|treadmill|row\b/.test(sg)&&!/lift|weights|workout/.test(sg)?cd:ld).push(...ds)});
+    p.lift=ld.length>=2?[...new Set(ld)]:days.slice(0,3);p.cardio=[...new Set(cd.length?cd:days)].filter(d=>!p.lift.includes(d));got++}
+  else{m=n(/(\d)\s*(?:x|times|days)/,w);if(m){const k=Math.min(6,Math.max(2,+m[1]));p.lift=[[0,3],[0,2,4],[0,1,3,4],[0,1,2,3,4],[0,1,2,3,4,5]][k-2];p.cardio=[];got++}}
+  m=n(/(\d{2})\s*(?:-|–|to)\s*(\d{2})\s*min/,w);if(m)p.minutes=Math.round((+m[1]+ +m[2])/2);else{m=n(/(\d{2,3})\s*min/,w)||n(/(\d)\s*(?:hour|hr)/,w);if(m)p.minutes=/hour|hr/.test(m[0])?+m[1]*60:+m[1]}
+  if(/never|new to|beginner|first time|haven'?t lifted/.test(all))p.exp='new';else if(/years|experienced|lifted for|competit/.test(w))p.exp='experienced';
+  const fd=(A.food||'').toLowerCase();if(/omad|one meal/.test(fd))p.eat='omad';else if(/16:8|intermittent|fasting|window/.test(fd))p.eat='16:8';else if(fd)p.eat='regular';
+  if(fd||A.about){const lim=(A.food||'').split(/(?<=[.!?])\s+/).filter(s=>/knee|back|shoulder|hip|ankle|wrist|neck|injur|pain|hurt|surgery|hate|can'?t|cannot|avoid|no /i.test(s)).join(' ');if(lim)p.limits=lim.slice(0,400)}
+  const av=[];[['burpee',null],['lunge','x_split'],['split squat','x_split'],['plank','x_plank'],['push-?up','a4'],['squat',null],['crunch','b7'],['jumping jack','x_jj'],['mountain climber','x_climber'],['swing','x_kbswing']].forEach(([w,id])=>{if(id&&new RegExp(`(hate|no|can'?t do|avoid|not)[^.]{0,30}${w}`).test(fd))av.push(id)});
+  if(av.length)p.avoid=[...new Set([...(p.avoid||[]),...av])];
+  p.start=p.startMode==='today'?TK:key(addDays(today,(7-DOW)%7||7));p.about=aboutText().slice(0,3000);
+  return got;
+}
+
 function aboutText(){return AIQ.map(q=>`${q.h}\n${(SU.ans||{})[q.k]||'(no answer)'}`).join('\n\n')}
 async function aiParse(){
   const p=SU.p;
@@ -1468,14 +1563,16 @@ async function aiParse(){
 ${aboutText()}
 They picked: ${p.fig==='f'?'female':p.fig==='m'?'male':'no'} body type for pictures; gear: ${p.eq.join(', ')||'none'}; tracker: ${p.tracker}.
 Exercise library ids (use these for "avoid" when they name a move they hate or can't do): ${Object.entries(EX).map(([id,e])=>`${id}=${e.n}`).join('; ')}
+Activity ids for "activities": ${ACTS.map(a=>a[0]).join(', ')}. "goals" can hold several of lose, tone, gain, strength, fit (they may want all of them); "goal" is the main one.
 Rules: days are numbers 0=Mon … 6=Sun. Height in inches, weights in lb (convert kg or stone). Goal is one of lose (lose fat), tone (tone up), gain (build muscle), strength (get stronger), fit (feel fitter). weeks = how long the plan should run (default 12; if they name a date, count the weeks from today). Pick lift and cardio days from what they said; if they only give a number of days, spread them out. exp is new, some or experienced. eat is regular, 16:8 or omad. focus can include glutes, arms, core, back, cardio. limits = a short plain summary of injuries, health issues and dislikes in their own terms. startMode is today or monday. note = one short friendly sentence naming anything important you had to guess or that's missing, or "" if nothing.
-Return ONLY JSON: {"name":"","sex":"m|f|null","age":0,"ht":0,"wt":0,"goal":"","goalWt":null,"weeks":12,"focus":[],"lift":[],"cardio":[],"minutes":40,"exp":"some","eat":"regular","limits":"","avoid":[],"startMode":"monday","note":""}`;
+Return ONLY JSON: {"name":"","sex":"m|f|null","age":0,"ht":0,"wt":0,"goal":"","goals":[],"activities":[],"goalWt":null,"weeks":12,"focus":[],"lift":[],"cardio":[],"minutes":40,"exp":"some","eat":"regular","limits":"","avoid":[],"startMode":"monday","note":""}`;
   const v=await askClaude(prompt,false);if(!v||typeof v!=='object')throw new Error('no answer');
   const num=(x,lo,hi)=>Number.isFinite(+x)&&+x>=lo&&+x<=hi?+x:null;const days=a=>Array.isArray(a)?[...new Set(a.map(Number).filter(d=>d>=0&&d<=6))]:[];
   if(typeof v.name==='string'&&v.name.trim())p.name=v.name.trim().slice(0,30);
   if(!p.fig&&(v.sex==='m'||v.sex==='f'))p.fig=v.sex;p.sex=p.fig;
   p.age=num(v.age,13,95)||p.age;p.ht=num(v.ht,48,90)||p.ht;p.wt=num(v.wt,80,500)||p.wt;p.goalWt=num(v.goalWt,80,500);
-  if(GOALS[v.goal])p.goal=v.goal;p.weeks=num(v.weeks,4,52)||p.weeks||12;
+  if(Array.isArray(v.goals)){const g=v.goals.filter(x=>GOALS[x]);if(g.length)p.goals=g}if(GOALS[v.goal]&&!(p.goals||[]).length)p.goals=[v.goal];p.goal=primaryGoal(p.goals)||(GOALS[v.goal]?v.goal:p.goal);
+  if(Array.isArray(v.activities))p.acts=[...new Set(v.activities.filter(a=>ACTS.some(x=>x[0]===a)))];p.weeks=num(v.weeks,4,52)||p.weeks||12;
   if(Array.isArray(v.focus))p.focus=v.focus.filter(x=>['glutes','arms','core','back','cardio'].includes(x));
   const L=days(v.lift);if(L.length>=1)p.lift=L;p.cardio=days(v.cardio).filter(d=>!p.lift.includes(d));
   p.minutes=num(v.minutes,15,120)||p.minutes;if(['new','some','experienced'].includes(v.exp))p.exp=v.exp;if(['regular','16:8','omad'].includes(v.eat))p.eat=v.eat;
@@ -1488,10 +1585,11 @@ async function aiGo(a){
   if(a==='anext'){aiRead();if(SU.a===0&&!SU.p.fig){toast('Pick a body type for the pictures');return}
     const q=AIQ[SU.a];if(!q.gear&&!((SU.ans||{})[q.k]||'').trim()){toast('Type a few words, or tap Next again to skip');if(!SU.warned){SU.warned=q.k;return}}
     SU.warned=null;SU.a++;
-    if(SU.a===AIQ.length){SU.busy=true;paintAI();try{await aiParse()}catch(e){toast('Claude could not read that just now. Fill in the details below.')}SU.busy=false;SU.a=AIQ.length+1}
+    if(SU.a===AIQ.length){SU.busy=true;paintAI();try{await aiParse();SU.parsed='claude'}catch(e){const got=localAbout(SU.p);SU.parsed='local';SU.note=`Claude couldn’t be reached${e&&e.code==='rate_limited'?' (busy right now)':''}, so the app read your answers itself and filled in what it could. Check each field below.`;if(!got)SU.note='Claude couldn’t be reached and the app couldn’t find numbers in your answers. Fill in the fields below, or go back and try again in a minute.'}SU.busy=false;SU.a=AIQ.length+1}
     paintAI()}
+  else if(a==='aretry'){aiRead();SU.a=AIQ.length;SU.busy=true;paintAI();try{await aiParse();SU.parsed='claude'}catch(e){toast('Still can’t reach Claude. The fields below are what the app read.')}SU.busy=false;SU.a=AIQ.length+1;paintAI()}
   else if(a==='abuild'){aiRead();const p=SU.p;
-    if(!p.fig){toast('Pick male or female');return}if(!(p.age>=13))return toast('Add your age');if(!(p.wt>=80))return toast('Add your weight');if(!p.goal)return toast('Pick a goal');if(p.lift.length<2)return toast('Pick at least 2 lifting days');
+    if(!p.fig){toast('Pick male or female');return}if(!(p.age>=13))return toast('Add your age');if(!(p.wt>=80))return toast('Add your weight');if(!(p.goals||[]).length)return toast('Pick at least one goal');if(p.lift.length<2)return toast('Pick at least 2 lifting days');
     SU.extra=`In their own words:\n${aboutText()}`;SU.phase='form';SU.busy=true;SU.step=6;paintSU();
     try{SU.plan=await buildPlan(p,SU.extra)}catch(e){SU.plan=localPlan(p)}SU.busy=false;SU.step=7;paintSU()}
 }
@@ -1500,14 +1598,19 @@ async function aiGo(a){
 function renderPlanBox(){
   const el=document.getElementById('planBox');if(!el||NEEDS_SETUP)return;
   const lift=LIFT_DAYS.map(d=>DAY[d]);const due=WK>=5&&(WK-1)%4===0&&S.prefs.lastCheck<key(addDays(today,-DOW));
-  el.innerHTML=`<h3 style="font-size:19px">${esc(PL.title||'Your plan')}</h3><p class="note" style="margin:4px 0 8px">${esc(GOALS[PR.goal]||'')}${PR.goalWt?` · ${PR.wt} → ${PR.goalWt} lb`:''} · week ${Math.min(Math.max(WK,1),WEEKS)} of ${WEEKS} · lifts ${lift.join(', ')}</p>
+  el.innerHTML=`<h3 style="font-size:19px">${esc(PL.title||'Your plan')}</h3><p class="note" style="margin:4px 0 8px">${esc(goalText(PR))}${PR.goalWt?` · ${PR.wt} → ${PR.goalWt} lb`:''} · week ${Math.min(Math.max(WK,1),WEEKS)} of ${WEEKS} · lifts ${lift.join(', ')}</p>
 <p style="margin:0 0 10px">${esc(PL.summary||'')}</p>
 ${due?'<div class="say2">It’s been four weeks. Time for a plan check-in.</div>':''}
 <div class="row" style="margin-top:10px"><button class="btn" type="button" id="pcCheck">Plan check-in</button><button class="btn ghost" type="button" id="pcRedo">Redo setup</button></div>
 <label class="ql" for="pcAsk" style="margin-top:14px">Change something</label><div class="wtin"><input id="pcAsk" placeholder="e.g. swap Friday to Saturday, more arms" style="font:16px Inter,sans-serif"><button class="btn" type="button" id="pcGo">Ask</button></div>
 <p class="note" style="margin:8px 0 0">${smartOn()?'Claude reads your logs and the plan, then shows you the changes before anything is saved.':'Plan check-ins and changes use Claude: add an API key in Settings.'}</p>
+<h3 style="font-size:16px;margin-top:16px">Coming up</h3>${S.events.filter(e=>e.end>=TK).map(e=>`<div class="say2" style="margin-top:6px"><b>${esc(e.name)}</b> · ${fmtD(parse(e.start))}${e.end!==e.start?`–${fmtD(parse(e.end))}`:''}${e.load?` · ${e.load} lb`:''}<br><button type="button" class="lnkb" data-evprep="${esc(e.id)}">Prep my plan for this</button> · <button type="button" class="lnkb" data-evdel="${esc(e.id)}">Remove</button></div>`).join('')||'<p class="note" style="margin:4px 0 0">Trips, events, races. The plan builds up to them, tapers before, and eats up and recovers around them.</p>'}
+<div class="wtin" style="margin-top:8px"><input id="evIn" placeholder="e.g. milsim Mar 6–8, 3 days with a 60 lb ruck" style="font:16px Inter,sans-serif"><button class="btn" type="button" id="evGo">Add</button></div>
 ${(PR.avoid||[]).length?`<h3 style="font-size:16px;margin-top:16px">Moves you never want</h3><ul class="pts">${PR.avoid.map(id=>`<li>${esc(EX[id]?EX[id].n:id)} <button type="button" class="lnkb" data-unban="${esc(id)}">Bring back</button></li>`).join('')}</ul>`:''}`;
   document.getElementById('pcCheck').onclick=()=>planCheckIn('');
+  document.getElementById('evGo').onclick=async()=>{const v=document.getElementById('evIn').value.trim();if(!v){toast('Describe the event and its dates');return}const b=document.getElementById('evGo');b.textContent='…';const ev=await addEvent(v);b.textContent='Add';if(ev){toast(`Added ${ev.name}`);renderPlanBox();dailyAdjust(true);renderToday()}};
+  el.querySelectorAll('[data-evdel]').forEach(b=>b.onclick=()=>{S.events=S.events.filter(e=>e.id!==b.dataset.evdel);save();renderPlanBox();renderToday()});
+  el.querySelectorAll('[data-evprep]').forEach(b=>b.onclick=()=>{const e=S.events.find(x=>x.id===b.dataset.evprep);if(e)planCheckIn(`Get me ready for ${e.name} (${e.start} to ${e.end}${e.load?`, ${e.load} lb load`:''}): ${e.notes||''}. Build up to it, taper the last few days, and plan recovery after.`)});
   document.getElementById('pcRedo').onclick=()=>openSetup('redo');
   document.getElementById('pcGo').onclick=()=>{const v=document.getElementById('pcAsk').value.trim();if(!v){toast('Type what you want changed');return}planCheckIn(v)};
   el.querySelectorAll('[data-unban]').forEach(b=>b.onclick=()=>{const id=b.dataset.unban;PR.avoid=PR.avoid.filter(x=>x!==id);
@@ -1569,7 +1672,8 @@ function icsFile(time){
   const dt=d=>`${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}T${p2(h)}${p2(m)}00`;const BY=['MO','TU','WE','TH','FR','SA','SU'];
   const until=`${END.getFullYear()}${p2(END.getMonth()+1)}${p2(END.getDate())}T235900`;
   const ev=[];const first=dw=>{let d=new Date(st);while((d.getDay()+6)%7!==dw)d=addDays(d,1);return d};
-  const add=(d,title,desc,rr)=>ev.push(['BEGIN:VEVENT',`UID:recomp-${ev.length}-${PL.start}@recomp`,`DTSTAMP:${dt(today)}`,`DTSTART:${dt(d)}`,`DURATION:PT30M`,rr,`SUMMARY:${title}`,`DESCRIPTION:${desc}`,'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY',`DESCRIPTION:${title}`,'END:VALARM','END:VEVENT'].join('\r\n'));
+  const exd=(d0,step)=>{const L=[];for(let d=new Date(d0);d<=END;d=addDays(d,step))if(holidayOn(key(d)))L.push(`EXDATE:${dt(d)}`);return L};
+  const add=(d,title,desc,rr)=>ev.push(['BEGIN:VEVENT',`UID:recomp-${ev.length}-${PL.start}@recomp`,`DTSTAMP:${dt(today)}`,`DTSTART:${dt(d)}`,`DURATION:PT30M`,rr,...exd(d,/INTERVAL=2/.test(rr)?14:7),`SUMMARY:${title}`,`DESCRIPTION:${desc}`,'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY',`DESCRIPTION:${title}`,'END:VALARM','END:VEVENT'].join('\r\n'));
   PL.week.forEach((d,i)=>{if(d.type==='rest')return;const f=first(i);
     if(d.type==='lift'&&d.wo==='alt'){const wA=weekOf(f)%2===1;add(f,`Workout ${wA?'A':'B'} – open Recomp`,'Check in, then hit Start.',`RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=${BY[i]};UNTIL=${until}`);add(addDays(f,7),`Workout ${wA?'B':'A'} – open Recomp`,'Check in, then hit Start.',`RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=${BY[i]};UNTIL=${until}`)}
     else if(d.type==='lift')add(f,`Workout ${d.wo} – open Recomp`,'Check in, then hit Start.',`RRULE:FREQ=WEEKLY;BYDAY=${BY[i]};UNTIL=${until}`);
@@ -1598,6 +1702,8 @@ function daySummary(k){const d=parse(k),p=dayPlan(d),f=dayFood(k),a=dayActs(k),c
 function ruleAdjust(){
   const out={kcal:0,today:'keep',extra:'',carry:{},notes:[]};if(today<START||today>END)return out;
   const tpl=dayPlan(today);const yk=YK,yp=dayPlan(parse(yk));const yf=dayFood(yk);const tgt=kcFor(parse(yk));
+  if(tpl.event){out.notes.push(`${tpl.event.name}: eat and drink more than you think you need, and log it roughly when you can.`);return out}
+  if(tpl.holiday)return out;
   if(yf.n&&yf.kcal>tgt+300){const over=Math.round(yf.kcal-tgt);out.kcal=-Math.min(300,Math.round(over/2/50)*50);out.notes.push(`Yesterday ran about ${fmtN(over)} over. Today's target is ${Math.abs(out.kcal)} lower${tpl.wo?'':', and a 30-minute walk helps'}. No need to starve it off.`)}
   else if(yf.n&&yf.kcal<Math.max(PL.kcal.floor-300,tgt-600)){out.kcal=200;out.notes.push(`Only about ${fmtN(yf.kcal)} yesterday. Eat 200 more today so you keep your muscle.`)}
   // missed or partial lifts in the last 3 days
@@ -1607,11 +1713,17 @@ function ruleAdjust(){
     if(ls.share===0&&!missed&&!dayActs(k).some(isCardioAct))missed={k,wo:ls.wo};
     else if(ls.share>0&&ls.share<0.9&&ls.skipped.length){out.carry[ls.wo]=ls.skipped;if(i<=2)out.notes.push(`You got through most of Workout ${ls.wo} ${i===1?'yesterday':DAYL[(parse(k).getDay()+6)%7]}. ${listJoin(ls.skipped.map(id=>EX[id].n))} ${ls.skipped.length>1?'go':'goes'} first next time.`)}}
   const done=key(addDays(today,-DOW));const madeUp=Object.entries(S.adj).some(([k,a])=>k>=done&&k<TK&&a.today&&/^[ABC]$/.test(a.today));
-  if(missed&&!tpl.wo&&!madeUp&&!liftDone(TK)){out.today=missed.wo;out.notes.push(`Workout ${missed.wo} got missed ${DAYL[(parse(missed.k).getDay()+6)%7]}. Today is a make-up day: do it now instead of today's ${tpl.t.toLowerCase()}.`)}
+  if(missed&&!tpl.wo&&!tpl.holiday&&!madeUp&&!liftDone(TK)){out.today=missed.wo;out.notes.push(`Workout ${missed.wo} got missed ${DAYL[(parse(missed.k).getDay()+6)%7]}. Today is a make-up day: do it now instead of today's ${tpl.t.toLowerCase()}.`)}
   else if(missed&&tpl.wo)out.notes.push(`Workout ${missed.wo} got missed. Do today's Workout ${tpl.wo} as planned and keep the week moving.`);
+  // events: build-up, taper, recovery; big days out
+  const nx=evNext(TK,3),jd=evJustEnded(TK);
+  if(nx&&!evOn(TK)){const dd=Math.round((parse(nx.start)-today)/864e5);out.notes.push(`${nx.name} starts in ${dd} day${dd>1?'s':''}. ${tpl.wo?'Lift, but stop 2–3 reps short and skip the finisher.':'Keep it easy today.'} Sleep, water and carbs matter more than anything this close.`);out.taper=true}
+  if(jd&&!evOn(TK)){if(out.today==='keep'&&tpl.wo){out.today='rest';out.notes.push(`Recovery day after ${jd.name}. Skip the lift, walk, stretch and eat normally. The plan picks back up tomorrow.`)}else out.notes.push(`Recovery after ${jd.name}: eat at maintenance and take it easy.`);out.kcal=Math.max(out.kcal,150)}
+  const big=dayActs(yk).filter(a=>a.min>=150||a.kcal>=900);
+  if(big.length&&!jd){const a=big[0];out.notes.push(`Big ${a.name.toLowerCase()} day yesterday.${tpl.wo?' Legs will be tired: same weights as last time on squats and hinges, no new records.':' Take it easy today.'}`);if(yf.n&&yf.kcal<tgt+200&&out.kcal<=0)out.kcal=Math.max(out.kcal,150)}
   // skipped cardio yesterday
   if(yp.cardio&&!dayActs(yk).some(isCardioAct)&&!liftDone(yk)){
-    if(out.today==='keep'&&!tpl.wo){out.today='cardio';out.cardio={t:yp.t,txt:yp.txt};out.notes.push(`Yesterday's ${yp.t.toLowerCase()} didn't happen, so it moves to today.`)}
+    if(out.today==='keep'&&!tpl.wo&&!tpl.holiday){out.today='cardio';out.cardio={t:yp.t,txt:yp.txt};out.notes.push(`Yesterday's ${yp.t.toLowerCase()} didn't happen, so it moves to today.`)}
     else if(tpl.wo){out.extra=PR.eq.includes('bike')?'15 minutes easy on the bike after lifting':PR.eq.includes('tread')?'15 minutes of incline walking after lifting':'a 20-minute walk later today';out.notes.push(`Skipped yesterday's ${yp.t.toLowerCase()}. Add ${out.extra} to make up for it.`)}}
   return out;
 }
@@ -1622,6 +1734,7 @@ function cleanAdj(v,base){const o=JSON.parse(JSON.stringify(base));if(!v||typeof
   if(typeof v.extra==='string')o.extra=v.extra.slice(0,120);
   if(v.carry&&typeof v.carry==='object'){Object.keys(v.carry).forEach(w=>{if(W[w]&&Array.isArray(v.carry[w]))o.carry[w]=v.carry[w].filter(id=>W[w].flat().includes(id)).slice(0,4)})}
   if(Array.isArray(v.notes)&&v.notes.length)o.notes=v.notes.filter(x=>typeof x==='string').map(x=>x.slice(0,220)).slice(0,3);
+  {const t0=dayPlan(today);if(t0.event||t0.holiday)o.today='keep'}
   o.by='claude';return o}
 async function dailyAdjust(force){
   if(NEEDS_SETUP||today<addDays(START,1)||today>END)return;
@@ -1635,14 +1748,85 @@ Workout A: ${W.A.flat().map(id=>`${id}=${EX[id].n}`).join(', ')}. Workout B: ${W
 Last 4 days:
 ${[4,3,2,1].map(i=>key(addDays(today,-i))).filter(k=>parse(k)>=START).map(daySummary).join('\n')||'(plan just started)'}
 Today so far: ${daySummary(TK)}
+Events: ${S.events.filter(e=>e.end>=key(addDays(today,-2))).map(e=>`${e.name} ${e.start}–${e.end} (${e.kind}${e.load?`, ${e.load} lb`:''})`).join('; ')||'none'}
+Their other activities: ${(PR.acts||[]).join(', ')||'none'}
 The app's rules suggest: ${JSON.stringify(base)}
-Rules: one make-up lift per week at most, only on a non-lifting day; don't stack two hard days after pain or very poor sleep; calorie changes stay between -300 and +300 and never below the floor; a bad day of eating gets a small correction, not punishment. Speak like a direct, encouraging coach in 1–3 short notes, plain words, no emojis.
+Rules: in the 2–3 days before an event, taper (no finishers, stop sets short); the day after a multi-day event or a big day out, recover; one make-up lift per week at most, only on a non-lifting day; don't stack two hard days after pain or very poor sleep; calorie changes stay between -300 and +300 and never below the floor; a bad day of eating gets a small correction, not punishment. Speak like a direct, encouraging coach in 1–3 short notes, plain words, no emojis.
 Return ONLY JSON: {"kcal_delta":0,"today":"keep|A|B|cardio|rest","extra":"","carry":{"A":["ids to do first next time"]},"notes":[""]}`;
   try{const v=await askClaude(prompt,false);if(v){const o=cleanAdj(v,base);if(S.adj[TK]&&S.adj[TK].undone)o.undone=true;S.adj[TK]=o;applyCarry();save();renderToday();renderCoach()}}catch(e){}
 }
 function applyCarry(){const a=S.adj[TK];if(!a||a.undone)return;Object.entries(a.carry||{}).forEach(([w,ids])=>{if(ids&&ids.length)S.meta.carry[w]={ids,from:TK}})}
 function adjToday(){const a=(S.adj||{})[TK];return a&&!a.undone?a:null}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-adj]');if(!b)return;const a=S.adj[TK];if(!a)return;a.undone=b.dataset.adj==='undo';save();renderToday();renderCoach();toast(a.undone?'Back to the original plan for today':'Adjustment back on')});
+
+/* ---------------- coming-up events (trips, milsim, races) ---------------- */
+S.events=S.events||[];
+function evOn(k){return (S.events||[]).find(e=>e.start<=k&&k<=e.end)}
+function evNext(k,days){return (S.events||[]).filter(e=>e.start>k&&(parse(e.start)-parse(k))/864e5<=days).sort((a,b)=>a.start<b.start?-1:1)[0]}
+function evJustEnded(k){return (S.events||[]).find(e=>e.end<k&&(parse(k)-parse(e.end))/864e5<=1)}
+function localEvent(text){
+  const t=text.toLowerCase();const mi=MON.map(m=>m.toLowerCase());let start=null,end=null;
+  const m=t.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:\s*(?:-|–|to|through|thru)\s*(?:(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+)?(\d{1,2}))?/);
+  const mk=(mo,d)=>{let y=today.getFullYear();let dt=new Date(y,mo,d);if(dt<addDays(today,-1))dt=new Date(y+1,mo,d);return dt};
+  if(m){const s=mk(mi.indexOf(m[1]),+m[2]);start=key(s);end=m[4]?key(mk(m[3]?mi.indexOf(m[3]):s.getMonth(),+m[4])):start}
+  else{const n=t.match(/(\d{1,2})\/(\d{1,2})(?:\s*(?:-|–|to)\s*(\d{1,2})\/(\d{1,2}))?/);if(n){const s=mk(+n[1]-1,+n[2]);start=key(s);end=n[3]?key(mk(+n[3]-1,+n[4])):start}}
+  if(!start)return null;
+  const kind=/milsim|airsoft|op\b/.test(t)?'milsim':/backpack/.test(t)?'backpack':/hike/.test(t)?'hike':/snowboard|ski/.test(t)?'snow':/climb/.test(t)?'climb':/race|5k|10k|marathon|half/.test(t)?'race':/bike|ride|century/.test(t)?'bike':'other';
+  const lb=t.match(/(\d{2,3})\s*(?:lb|lbs|pound)/);
+  return {id:Date.now().toString(36),name:text.slice(0,60),start,end:end<start?start:end,kind,load:lb?+lb[1]:null,notes:text.slice(0,200)};
+}
+async function addEvent(text){
+  let ev=null;
+  if(smartOn()){try{const v=await askClaude(`Today is ${DAYL[DOW]} ${TK}. Turn this upcoming event into JSON. Dates in YYYY-MM-DD, the next occurrence after today. kind is one of milsim, backpack, hike, snow, climb, race, bike, trip, other. load = pack or gear weight in lb if given, else null. hours_per_day = rough active hours per day.
+Event: """${text.replace(/"""/g,'"')}"""
+Return ONLY JSON: {"name":"short name","start":"YYYY-MM-DD","end":"YYYY-MM-DD","kind":"","load":null,"hours_per_day":6,"notes":"one line on what it involves"}`,false);
+    if(v&&/^\d{4}-\d{2}-\d{2}$/.test(v.start||'')){ev={id:Date.now().toString(36),name:String(v.name||text).slice(0,60),start:v.start,end:/^\d{4}-\d{2}-\d{2}$/.test(v.end||'')&&v.end>=v.start?v.end:v.start,kind:String(v.kind||'other'),load:Number.isFinite(+v.load)&&+v.load>0?+v.load:null,hrs:Number.isFinite(+v.hours_per_day)?Math.min(18,Math.max(1,+v.hours_per_day)):6,notes:String(v.notes||'').slice(0,200)}}}catch(e){}}
+  if(!ev)ev=localEvent(text);
+  if(!ev){toast('Add a date, like "Mar 6–8"');return null}
+  S.events.push(ev);S.events.sort((a,b)=>a.start<b.start?-1:1);save();return ev;
+}
+function evBurn(e){const kg=(S.weights[TK]||PR.wt||170)*0.4536;const met={milsim:6.5,backpack:7,hike:6,snow:5,climb:6,race:9,bike:7}[e.kind]||5;return Math.round(met*kg*(e.hrs||6)*(e.load&&e.load>30?1.15:1))}
+
+/* ---------------- weekend / catch-up check-in ---------------- */
+S.prefs.wkDone=S.prefs.wkDone||{};
+const WKC={food:null,drinks:null,acts:[]};
+function recapDays(){
+  if(DOW===0){return [-3,-2,-1].map(i=>key(addDays(today,i))).filter(k=>parse(k)>=addDays(START,-3))}
+  const miss=[1,2,3].map(i=>key(addDays(today,-i))).filter(k=>parse(k)>=START&&!dayFood(k).n&&!dayActs(k).length&&!liftDone(k));
+  return miss.length>=2?miss.sort():[];
+}
+function renderRecap(){
+  const sec=document.getElementById('wkSec');if(!sec)return;const days=recapDays();
+  if(NEEDS_SETUP||!days.length||S.prefs.wkDone[TK]){sec.hidden=true;return}
+  sec.hidden=false;const lbl=DOW===0?'How was the weekend?':`Catch up: ${days.map(k=>DAY[(parse(k).getDay()+6)%7]).join(', ')}`;
+  const mine=(PR.acts||[]).map(id=>ACTS.find(a=>a[0]===id)).filter(Boolean);const picks=(mine.length?mine:ACTS.slice(0,6)).slice(0,8);
+  document.getElementById('wkBox').innerHTML=`<div class="who">${esc(lbl)}</div><p class="note" style="margin:4px 0 8px">Best guess is fine. ${DOW===0?'Friday to Sunday':'Those days'}: what you ate and drank, any workouts or trips.</p>
+<textarea class="qi" id="wkIn" rows="3" placeholder="e.g. Fri pizza and 4 beers. Sat 5-hour hike with the ruck, burgers after. Sun brunch, lazy day."></textarea>
+<div class="ql">Food overall</div><div class="opts">${[['plan','Mostly on plan'],['some','Overdid it some'],['big','Went big']].map(([v,l])=>`<button type="button" data-wk="food" data-v="${v}" aria-pressed="${WKC.food===v}">${l}</button>`).join('')}</div>
+<div class="ql">Drinks</div><div class="opts">${[['none','None'],['few','A few'],['lot','A lot']].map(([v,l])=>`<button type="button" data-wk="drinks" data-v="${v}" aria-pressed="${WKC.drinks===v}">${l}</button>`).join('')}</div>
+<div class="ql">Did any of these</div><div class="opts">${picks.map(([v,l])=>`<button type="button" data-wk="acts" data-v="${v}" aria-pressed="${WKC.acts.includes(v)}">${esc(l)}</button>`).join('')}<button type="button" data-wk="acts" data-v="lift" aria-pressed="${WKC.acts.includes('lift')}">A workout</button></div>
+<div class="acts" style="margin-top:12px"><button class="btn" type="button" id="wkGo">Log it</button><button class="btn ghost" type="button" id="wkSkip" style="flex:0 0 auto">Nothing to add</button></div>`;
+  document.getElementById('wkGo').onclick=wkLog;document.getElementById('wkSkip').onclick=()=>{S.prefs.wkDone[TK]=1;save();renderRecap()};
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-wk]');if(!b)return;const f=b.dataset.wk,v=b.dataset.v;const ta=document.getElementById('wkIn');const keep=ta?ta.value:'';
+  if(f==='acts'){const i=WKC.acts.indexOf(v);if(i>=0)WKC.acts.splice(i,1);else WKC.acts.push(v)}else WKC[f]=WKC[f]===v?null:v;renderRecap();const t2=document.getElementById('wkIn');if(t2)t2.value=keep});
+async function wkLog(){
+  const days=recapDays();const txt=(document.getElementById('wkIn').value||'').trim();
+  if(!txt&&!WKC.food&&!WKC.drinks&&!WKC.acts.length){toast('Type a line or tap a few answers');return}
+  const names=days.map(k=>`${DAYL[(parse(k).getDay()+6)%7]} ${k}`).join(', ');
+  const tags=[WKC.food?`Food overall: ${{plan:'mostly on plan',some:'overdid it some',big:'went big'}[WKC.food]}.`:'',WKC.drinks?`Drinks: ${{none:'none',few:'a few',lot:'a lot'}[WKC.drinks]}.`:'',WKC.acts.length?`Also did: ${WKC.acts.map(a=>a==='lift'?'a workout':(ACTS.find(x=>x[0]===a)||[a,a])[1].toLowerCase()).join(', ')}.`:''].filter(Boolean).join(' ');
+  const full=`Recap of ${names} (best guesses; spread food and drinks over those days, one food entry per day that isn't already logged, and put each activity on the day it most likely happened, Saturday if unclear). ${txt} ${tags}`.trim();
+  S.prefs.wkDone[TK]=1;save();document.getElementById('wkSec').hidden=true;
+  if(smartOn()){document.getElementById('logIn').value=full;document.getElementById('today').scrollTo({top:0,behavior:'smooth'});await runLog();return}
+  // without Claude: rough per-day estimates from the taps, activities from the text
+  const ent=[];const extra={plan:0,some:600,big:1300}[WKC.food||'plan'];const drinks={none:0,few:3,lot:8}[WKC.drinks||'none'];
+  days.forEach((k,i)=>{if(dayFood(k).n)return;const base=kcBase(parse(k));const items=[{name:'Estimated day of eating',amt:'from the recap',kcal:Math.round((base+extra)/50)*50,p:Math.round(PROT*0.85)}];
+    if(drinks)items.push({name:'Drinks',amt:`about ${Math.max(1,Math.round(drinks/days.length))}`,kcal:Math.round(drinks/days.length)*150,p:0,alc:Math.round(drinks/days.length)});ent.push({type:'food',day:k,items})});
+  if(txt){const l=localParse(txt);l.entries.filter(e=>e.type==='activity').forEach(a=>{a.day=days.find(k=>DOW===0?(parse(k).getDay()===6):true)||days[0];ent.push(a)})}
+  const kg=(S.weights[TK]||PR.wt||170)*0.4536;WKC.acts.filter(a=>a!=='lift').forEach(a=>{if(ent.some(e=>e.type==='activity'))return;const met={hike:6,backpack:7,climb:6,snowboard:4.8,ski:4.8,ruck:6.5,milsim:6.5,run:9,bike:7.5,mtb:8,swim:7,paddle:5,surf:4,yoga:2.8,sports:6.5,racquet:6,golf:4.3,hunt:3,yard:4}[a]||5;
+    ent.push({type:'activity',day:days.find(k=>parse(k).getDay()===6)||days[0],name:(ACTS.find(x=>x[0]===a)||[a,a])[1],min:120,int:'moderate',kind:['sports','racquet','golf','snowboard','ski','climb','surf'].includes(a)?'sport':a==='ruck'||a==='milsim'?'ruck':'cardio',kcal:Math.round(met*kg*2)})});
+  LOG.draft={entries:ent,reply:'Rough estimates from your recap. Fix any numbers, then save.',src:full,local:true};paintLog();document.getElementById('today').scrollTo({top:0,behavior:'smooth'});
+}
 
 /* ---------------- guided workout ---------------- */
 const FIRSTW0={a1:45,a2:50,a3:50,a5:10,a6h:20,a6t:20,b1:25,b2:20,b3:50,b5c:20,b5t:30,x_goblet:30,x_split:20,x_slrdl:20,x_calf:20,x_kbswing:30,x_kbdl:30,x_bbsquat:45,x_bbrdl:45,x_stpress:20,x_bbpress:35,x_bbfloor:45,x_kickback:12,x_dbrow:25,x_bbrow:45,x_rdfly:8,x_bbcurl:30,x_bbthrust:45};
@@ -1974,7 +2158,7 @@ let tm;P.addEventListener('scroll',()=>{clearTimeout(tm);tm=setTimeout(()=>{cons
 window.addEventListener('resize',()=>show((location.hash||'#today').slice(1),true));
 
 /* ---------------- init ---------------- */
-computeTarget();renderPlanBox();document.getElementById('pEyebrow').textContent=PR.goalWt&&PR.wt?`${PR.wt} → ${PR.goalWt} lb by ${fmtD(END)}`:`${GOALS[PR.goal]||'Your plan'} · ${fmtD(START)}–${fmtD(END)}`;renderToday();renderRings();renderCI();renderFR();renderCoach();renderWorkouts();wireLog();paintLog();renderSettings();scheduleNotifs();renderChart();renderHist();renderTargets();renderReport();renderBody();
+computeTarget();renderPlanBox();document.getElementById('pEyebrow').textContent=PR.goalWt&&PR.wt?`${PR.wt} → ${PR.goalWt} lb by ${fmtD(END)}`:`${goalText(PR)||'Your plan'} · ${fmtD(START)}–${fmtD(END)}`;renderToday();renderRings();renderCI();renderFR();renderCoach();renderWorkouts();wireLog();paintLog();renderSettings();scheduleNotifs();renderChart();renderHist();renderTargets();renderReport();renderBody();
 if(NEEDS_SETUP)setTimeout(()=>openSetup('new'),300);
 hcSync(7);
 setTimeout(()=>dailyAdjust(false),600);
