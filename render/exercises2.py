@@ -107,7 +107,7 @@ class SingleLegRDL(DBs):
 @ex('x_calf')
 class CalfRaise(DBs):
     title='Standing calf raise'; prim=['calves']; sec=[]
-    cam=((2.7,-2.0,0.95),(0,0,0.8),46); still=((2.4,-1.8,0.85),(0,0,0.62),46); still_t=1.0
+    cam=((3.1,-2.3,1.05),(0,0,0.92),44); still=((2.9,-2.1,1.0),(0,0,0.9),44); still_t=1.0
     def P(s,t,B):
         a=lerp(0,0.62,t); fwd=(0,-math.cos(a),-math.sin(a)); up=(0,-math.sin(a),math.cos(a)); z=0.083+0.105*math.sin(a)
         feet={S:dict(at=(sg*0.13,-0.01+0.03*math.sin(a),z),fwd=fwd,up=up,pole=(sg*0.1,-1,0),toe=a) for S,sg in SIDES}
