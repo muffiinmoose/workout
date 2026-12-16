@@ -30,6 +30,6 @@ chmod +x gradlew
 ./gradlew assembleDebug --no-daemon --stacktrace
 BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
 $BT/zipalign -f -p 4 app/build/outputs/apk/debug/app-debug.apk /tmp/aligned.apk
-$BT/apksigner sign --ks /tmp/recomp.keystore --ks-key-alias recomp --ks-pass file:/tmp/pass.txt --key-pass file:/tmp/pass.txt --out ../../Recomp.apk /tmp/aligned.apk
+$BT/apksigner sign --ks /tmp/recomp.keystore --ks-key-alias recomp --ks-pass env:SIGNING_KEY --key-pass env:SIGNING_KEY --out ../../Recomp.apk /tmp/aligned.apk
 $BT/apksigner verify ../../Recomp.apk
 rm -f /tmp/pass.txt /tmp/recomp.keystore
