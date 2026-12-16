@@ -1,0 +1,35 @@
+#!/bin/bash
+set -e
+cd "$(dirname "$0")"
+npm init -y > /dev/null
+npm install --no-audit --no-fund @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/local-notifications@7
+mkdir -p www
+cp -r ../index.html ../foods.js ../manifest.webmanifest ../icon-192.png ../icon-512.png ../img ../anim www/
+npx cap add android
+npx cap sync android
+M=android/app/src/main/AndroidManifest.xml
+sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />#' $M
+R=android/app/src/main/res
+rm -rf $R/mipmap-anydpi-v26
+rm -f $R/mipmap-*/ic_launcher_foreground.png
+cp -r res/* $R/
+VC=$(( RUN_NUMBER + 10 ))
+sed -i "s/versionCode 1$/versionCode $VC/; s/versionName \"1.0\"/versionName \"1.$VC\"/" android/app/build.gradle
+printf '%s' "$SIGNING_KEY" > /tmp/pass.txt
+if [ ! -f recomp.keystore.enc ]; then
+  # first build: make the signing key once, keep only an encrypted copy in the repo
+  keytool -genkeypair -keystore /tmp/recomp.keystore -alias recomp -keyalg RSA -keysize 2048 -validity 10000 -storepass:file /tmp/pass.txt -keypass:file /tmp/pass.txt -dname "CN=Recomp, O=Zach, C=US"
+  openssl enc -aes-256-cbc -pbkdf2 -salt -in /tmp/recomp.keystore -out recomp.keystore.enc -pass file:/tmp/pass.txt
+  git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+  git add recomp.keystore.enc && git commit -m "Add encrypted app signing key" && git push
+else
+  openssl enc -d -aes-256-cbc -pbkdf2 -in recomp.keystore.enc -out /tmp/recomp.keystore -pass file:/tmp/pass.txt
+fi
+echo "== gradle build"; cd android
+chmod +x gradlew
+./gradlew assembleDebug --no-daemon --stacktrace
+BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+$BT/zipalign -f -p 4 app/build/outputs/apk/debug/app-debug.apk /tmp/aligned.apk
+$BT/apksigner sign --ks /tmp/recomp.keystore --ks-key-alias recomp --ks-pass file:/tmp/pass.txt --key-pass file:/tmp/pass.txt --out ../../Recomp.apk /tmp/aligned.apk
+$BT/apksigner verify ../../Recomp.apk
+rm -f /tmp/pass.txt /tmp/recomp.keystore
