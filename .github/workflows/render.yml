@@ -25,7 +25,19 @@ jobs:
         run: |
           sudo mkdir -p /home/claude && sudo chown $USER /home/claude
           ln -s $GITHUB_WORKSPACE/render /home/claude/r3d && mkdir -p /home/claude/app2
-          bash render/run_chunk.sh ${{ matrix.chunk }} 16
+          set -o pipefail
+          bash render/run_chunk.sh ${{ matrix.chunk }} 16 2>&1 | tee /tmp/chunk.log
+      - name: Save the log
+        if: always()
+        run: |
+          mkdir -p /tmp/lg && cp /tmp/chunk.log /tmp/lg/ 2>/dev/null || echo "no chunk log" > /tmp/lg/chunk.log
+          cp /tmp/r_*.log /tmp/lg/ 2>/dev/null || true
+          pip list 2>/dev/null | grep -i -E "bpy|numpy|pillow" >> /tmp/lg/chunk.log || true
+          cd /tmp/lg && git init -q && git checkout -q -b render-log-${{ matrix.chunk }}
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for f in *.log; do tail -c 60000 "$f" > "$f.t" && mv "$f.t" "$f"; done
+          git add . && git commit -q -m "render log ${{ matrix.chunk }} (${{ job.status }})"
+          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} render-log-${{ matrix.chunk }}
       - uses: actions/upload-artifact@v4
         with:
           name: frames-${{ matrix.chunk }}

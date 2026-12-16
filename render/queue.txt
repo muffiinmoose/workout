@@ -1,3 +1,4 @@
+# fig name (v2)
 m x_bbthrust
 m x_slrdl
 m x_calf
