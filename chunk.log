@@ -1,0 +1,5 @@
+x_hang 156 KB anim 11 KB still
+m x_hang 218s
+bpy                5.3.1
+numpy              2.5.5
+pillow             13.0.0
