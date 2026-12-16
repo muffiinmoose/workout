@@ -1,0 +1,5 @@
+x_bandwalk 87 KB anim 8 KB still
+m x_bandwalk 86s
+bpy                5.3.1
+numpy              2.5.5
+pillow             13.0.0
