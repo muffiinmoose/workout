@@ -298,9 +298,11 @@ ul.pts{margin:0;padding-left:18px;display:grid;gap:6px}
 <div class="sec"><div class="card logc" id="logBox">
 <label for="logIn" class="lt">Tell your coach what you ate or did</label>
 <div class="lrow"><textarea id="logIn" rows="2" placeholder="e.g. snowboarded 3 hours yesterday, or chipotle bowl and 2 beers for dinner"></textarea>
-<div class="lbtns"><button type="button" class="micb" id="logMic" hidden aria-label="Speak" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="button" class="btn" id="logGo" aria-label="Log it">Log</button></div></div>
+<div class="lbtns"><button type="button" class="micb" id="logMic" hidden aria-label="Speak" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><label class="micb" id="logCam" hidden aria-label="Log a photo of your meal"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><input type="file" accept="image/*" capture="environment" id="logPhoto" hidden></label><button type="button" class="btn" id="logGo" aria-label="Log it">Log</button></div></div>
 <div class="recent" id="recent"></div>
 <div id="logOut"></div></div></div>
+
+<div class="sec" id="bkSec" hidden><div class="card coach"><div class="who">Weekly backup</div><p>Save a copy of your logs to iCloud Drive, Google Drive or Files so a new phone doesn’t lose anything.</p><button class="btn" type="button" id="bkGo">Save backup</button> <button type="button" class="lnkb" id="bkLater">Later</button></div></div>
 
 <div class="sec" id="wkSec" hidden><div class="card coach" id="wkBox"></div></div>
 
@@ -682,7 +684,7 @@ function logSet(tk){
   const w=wi?parseFloat(wi.value||wi.placeholder):0,r=parseInt(ri.value||ri.placeholder,10);
   if(e.k==='w'&&!(w>=0)){wi.focus();toast('Enter the weight');return}
   if(!(r>0)){ri.focus();toast(e.k==='t'?'Enter the seconds':'Enter the reps');return}
-  arr[i]={w:e.k==='w'?w:0,r};touch(TK);syncAll(id);wake(true);
+  arr[i]={w:e.k==='w'?w:0,r};checkRecord(id,arr[i]);touch(TK);syncAll(id);wake(true);
   if(navigator.vibrate)navigator.vibrate(30);
   const n=+art.dataset.n;const setsDone=arr.filter(Boolean).length;
   if(e.rest>0&&setsDone<=n)startRest(setsDone>=n?Math.min(e.rest,60):e.rest,setsDone>=n?`${e.n} done`:`Rest · then set ${setsDone+1}`);
@@ -782,7 +784,7 @@ function saveAll(){save()}
 const CL={sample:null,db:null,dict:null};
 (async()=>{try{if(!(window.claude&&typeof window.claude.use==='function'))return;
   const [sm,db,di]=await Promise.all([claude.use('sample').catch(()=>null),claude.use('db').catch(()=>null),claude.use('dictation').catch(()=>null)]);
-  CL.sample=sm;CL.db=db;CL.dict=di;paintLog();renderSettings();if(db){dbPull();const be=document.getElementById('bExport');if(be)be.hidden=true}}catch(e){}})();
+  CL.sample=sm;CL.db=db;CL.dict=di;try{CL.sampleImg=!!(sm&&sm.limits&&(await sm.limits()).images)}catch(e){CL.sampleImg=false}paintLog();renderSettings();if(db){dbPull();const be=document.getElementById('bExport');if(be)be.hidden=true}}catch(e){}})();
 async function dbPull(){
   try{const snap=await CL.db.collection('days').get();let changed=false;
     snap.docs.forEach(d=>{const v=d.data();const k=d.id;if(!v||!v.upd)return;if((S.meta.upd[k]||0)>=v.upd)return;
@@ -839,6 +841,7 @@ async function scheduleNotifs(){
       const a=new Date(d.getFullYear(),d.getMonth(),d.getDate(),ah,am);if(a>nowT){const n=notifFor(d);list.push({id:1000+i,title:n.title,body:n.body,schedule:{at:a,allowWhileIdle:true}})}
       const e=new Date(d.getFullYear(),d.getMonth(),d.getDate(),ph,pm);
       if(e>nowT&&!(i===0&&dayFood(TK).n))list.push({id:2000+i,title:'Log today',body:'Tell your coach what you ate and did today. One line is enough.',schedule:{at:e,allowWhileIdle:true}})
+      if(F('smartRem')&&dayPlan(d).wo&&!(i===0&&liftDone(TK))){const nd=new Date(d.getFullYear(),d.getMonth(),d.getDate(),16,30);if(nd>nowT)list.push({id:4000+i,title:`Workout ${dayPlan(d).wo} still to do`,body:'Short on time? The short version takes about 25 minutes.',schedule:{at:nd,allowWhileIdle:true}})}
       const sd=new Date(d.getFullYear(),d.getMonth(),d.getDate(),19,30);if(d.getDay()===0&&sd>nowT&&d>=addDays(START,6))list.push({id:3000+i,title:`Week ${weekOf(d)} report card is ready`,body:'Tap to see how the week went and the one thing to fix.',schedule:{at:sd,allowWhileIdle:true},extra:{go:'progress'}})}
     if(list.length)await LN.schedule({notifications:list});
   }catch(e){}
@@ -858,6 +861,9 @@ ${LN?`<h3 style="font-size:19px;margin-top:18px">Notifications</h3>
 <button class="btn ghost" type="button" id="nTest">Test</button></div>`:`<h3 style="font-size:19px;margin-top:18px">Reminders</h3>
 <p class="note" style="margin:6px 0 10px">Adds your workout days to your phone's calendar with an alert at the time you pick. On iPhone, tap the file and choose Add All.</p>
 <div class="row"><label class="note">Time <input id="cTime" type="time" value="${S.prefs.am||'07:30'}" style="min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--card2);padding:0 8px"></label><button class="btn ghost" type="button" id="cAdd">Add to calendar</button></div>`}
+<h3 style="font-size:19px;margin-top:18px">Coach features</h3><p class="note" style="margin:6px 0 8px">All optional. Untick anything you don’t want.</p>
+<div class="eqs">${FEAT.map(([k,n,d])=>`<label class="eqr"><input type="checkbox" data-feat="${k}" ${F(k)?'checked':''}><span><b>${esc(n)}</b><br><small>${esc(d)}</small></span></label>`).join('')}</div>
+${S.prefs.lastBackup?`<p class="note" style="margin:6px 0 0">Last backup ${fmtD(parse(S.prefs.lastBackup))}${S.prefs.backupWhere?` · ${esc(S.prefs.backupWhere)}`:''}.</p>`:''}
 <h3 style="font-size:19px;margin-top:18px">Days off</h3>
 <p class="note" style="margin:6px 0 8px">Ticked holidays get no workout, no reminders, and never count as a missed day.</p>
 <div class="eqs">${HOL.map(([id,nm])=>{const d=(()=>{let H=holDates(today.getFullYear())[id];if(H<today)H=holDates(today.getFullYear()+1)[id];return H})();return `<label class="eqr"><input type="checkbox" data-hol="${id}" ${holOn(id)?'checked':''}><span>${esc(nm)}</span><small style="margin-left:auto">${DAY[(d.getDay()+6)%7]} ${fmtD(d)}</small></label>`}).join('')}</div>
@@ -870,6 +876,7 @@ ${HP&&PR.tracker!=='none'?`<h3 style="font-size:19px;margin-top:18px">Tracker da
     try{await apiJSON('Reply with only this JSON: {"ok":true}');toast('Smart lookup is on')}catch(e){toast('Key didn’t work: '+String(e.message).slice(0,60));try{localStorage.removeItem('recomp-key')}catch(_){}}
     renderSettings()};
   const ca=document.getElementById('cAdd');if(ca)ca.onclick=()=>{S.prefs.am=document.getElementById('cTime').value||'07:30';save();addCalendar()};
+  box.querySelectorAll('[data-feat]').forEach(c=>c.onchange=()=>{S.prefs.feat=S.prefs.feat||{};S.prefs.feat[c.dataset.feat]=c.checked;save();if(c.dataset.feat==='voice'&&c.checked)speak('Voice coach is on.');renderEverything();scheduleNotifs()});
   box.querySelectorAll('[data-hol]').forEach(c=>c.onchange=()=>{S.prefs.hol=S.prefs.hol||{};S.prefs.hol[c.dataset.hol]=c.checked;save();holClear();renderEverything();scheduleNotifs()});
   const hg=document.getElementById('hcGo');if(hg)hg.onclick=hcConnect;
   const hs=document.getElementById('hcSync');if(hs)hs.onclick=()=>hcSync(14,true);
@@ -931,7 +938,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b
   const d=e.target.closest('[data-lday]');if(d&&LOG.draft){const en=LOG.draft.entries[+d.dataset.lday];const opts=[TK,YK,key(addDays(today,-2))];en.day=opts[(opts.indexOf(en.day)+1)%3];paintLog()}});
 function paintLog(){
   const box=document.getElementById('logBox');if(!box)return;
-  const mic=document.getElementById('logMic');if(mic)mic.hidden=!CL.dict;
+  const mic=document.getElementById('logMic');if(mic)mic.hidden=!CL.dict;const cam=document.getElementById('logCam');if(cam)cam.hidden=!(F('photo')&&smartOn());
   const out=document.getElementById('logOut');
   if(LOG.busy){out.innerHTML=`<p class="note" style="margin:10px 0 0">Looking that up…</p>`;paintRecent();return}
   if(!LOG.draft){out.innerHTML=LOG.reply?`<div class="say2">${esc(LOG.reply)}</div>`:'';paintRecent();return}
@@ -961,6 +968,16 @@ function cleanEntries(v){
     if(e.type==='note'&&e.text)return{type:'note',day,text:String(e.text).slice(0,300)};
     return null}).filter(e=>e&&(e.type!=='food'||e.items.length));
 }
+async function photoB64(file){const b=await shrink(file);return await new Promise(res=>{const r=new FileReader();r.onload=()=>res({blob:b,b64:String(r.result).split(',')[1]});r.readAsDataURL(b)})}
+async function runPhoto(file){
+  if(LOG.busy)return;const ta=document.getElementById('logIn');const cap=ta.value.trim();LOG.busy=true;LOG.draft=null;paintLog();let res=null;
+  try{const ph=await photoB64(file);const prompt=aiPrompt(cap||'(photo of what I ate, no caption)')+'\nA photo of the food is attached. Identify each item on the plate and estimate portions from what you can see (plate size, utensils). Put the food on the day the caption says, otherwise today.';
+    if(CL.sample&&CL.sampleImg){const v=await CL.sample.json(prompt,{modelTier:'default',images:[ph.blob]});res={entries:cleanEntries(v),reply:String(v&&v.reply||'').slice(0,300)}}
+    else if(getKey()){const v=await apiJSON([{type:'image',source:{type:'base64',media_type:'image/jpeg',data:ph.b64}},{type:'text',text:prompt}],'claude-sonnet-5-5',1500);res={entries:cleanEntries(v),reply:String(v&&v.reply||'').slice(0,300)}}
+  }catch(e){}
+  LOG.busy=false;if(!res){toast('Couldn’t read the photo. Try typing it instead.');paintLog();return}
+  res.src=(cap?cap+' ':'')+'(from a photo)';LOG.draft=res;paintLog();
+}
 async function runLog(){
   const ta=document.getElementById('logIn');const text=ta.value.trim();if(!text||LOG.busy)return;
   LOG.busy=true;LOG.draft=null;paintLog();
@@ -989,6 +1006,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.l
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ldel]');if(b&&LOG.draft){LOG.draft.entries.splice(+b.dataset.ldel,1);paintLog()}});
 function wireLog(){
   document.getElementById('logGo').onclick=runLog;
+  document.getElementById('logPhoto').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)runPhoto(f)};
   document.getElementById('logIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();runLog()}});
   const mic=document.getElementById('logMic');
   mic.onclick=()=>{const d=CL.dict;if(!d)return;const ta=document.getElementById('logIn');
@@ -1131,7 +1149,8 @@ function ring(v,max,lbl,col){const f=Math.min(1,v/max),r=22,c=2*Math.PI*r;
 function renderRings(){
   const el=document.getElementById('rings');if(!el)return;const sec=document.getElementById('ringSec');if(today<START||today>END){sec.hidden=true;return}
   sec.hidden=false;const s=weekStats(addDays(today,-DOW));
-  el.innerHTML=`<div class="who">Week ${WK}</div><div class="rgs">${ring(s.lifts,s.planned,'Lifts','var(--accent)')}${ring(s.prot,7,`Protein ${PROT} g`,'var(--good)')}${ring(s.wts,7,'Weigh-ins','#4a8fd9')}</div>`;
+  const sk=F('streaks')?streaks():null;const skl=sk?[sk.lw>=2?`${sk.lw}-week lifting streak`:'',sk.pd>=3?`${sk.pd} days of protein in a row`:'',sk.prs?`${sk.prs} record${sk.prs>1?'s':''} this month`:''].filter(Boolean).join(' · '):'';
+  el.innerHTML=`<div class="who">Week ${WK}</div>${skl?`<p class="note" style="margin:2px 0 0">${esc(skl)}</p>`:''}<div class="rgs">${ring(s.lifts,s.planned,'Lifts','var(--accent)')}${ring(s.prot,7,`Protein ${PROT} g`,'var(--good)')}${ring(s.wts,7,'Weigh-ins','#4a8fd9')}</div>`;
 }
 
 /* ---------------- 5. waist + progress photos ---------------- */
@@ -1196,7 +1215,8 @@ function renderReport(){
   sec.hidden=false;const r=reportFor(mon);
   el.innerHTML=`<div class="sessionhd"><h3>${esc(r.title)}</h3><span class="note">${esc(r.range)}</span></div>
 <ul class="rep">${r.L.map(([a,b,c])=>`<li class="${c}"><span>${esc(a)}</span><b>${esc(b)}</b></li>`).join('')}</ul>
-<div class="say2"><b>Fix next week:</b> ${esc(r.fix)}</div>`;
+<div class="say2"><b>Fix next week:</b> ${esc(r.fix)}</div>${(S.prefs.repNote||{})[key(mon)]&&F('aiReport')?`<div class="say2"><b>Coach’s note:</b> ${esc(S.prefs.repNote[key(mon)])}</div>`:''}`;
+  if(F('aiReport')&&smartOn()&&!(S.prefs.repNote||{})[key(mon)]&&!renderReport.busy){renderReport.busy=true;askClaude(`You are ${PR.name||'the user'}'s personal trainer. Write their weekly coach's note: 2–3 short sentences, plain and direct, encouraging but honest, no emojis. Mention one specific win and one specific thing to change next week. Goals: ${goalText(PR)}.\nWeek ${r.title}, ${r.range}:\n${r.L.map(x=>`${x[0]}: ${x[1]}`).join('\n')}\nDays:\n${[...Array(7)].map((_,i)=>daySummary(key(addDays(mon,i)))).join('\n')}\nReturn ONLY JSON: {"note":""}`,false).then(v=>{if(v&&typeof v.note==='string'&&v.note.trim()){S.prefs.repNote=S.prefs.repNote||{};S.prefs.repNote[key(mon)]=v.note.slice(0,500);save();renderReport()}}).catch(()=>{}).finally(()=>{renderReport.busy=false})}
 }
 
 /* ---------------- 3. exercise swaps ---------------- */
@@ -1828,6 +1848,44 @@ async function wkLog(){
   LOG.draft={entries:ent,reply:'Rough estimates from your recap. Fix any numbers, then save.',src:full,local:true};paintLog();document.getElementById('today').scrollTo({top:0,behavior:'smooth'});
 }
 
+/* ---------------- optional coach features ---------------- */
+const FEAT=[['voice','Voice coach','Talks you through sets and rest out loud.',false],['effort','Effort taps','After each set, tap how it felt so the next weights adjust.',true],['photo','Meal photos','Camera button in the log box: Claude estimates the plate.',true],
+  ['barbell','Barbell helper','Warm-up sets and plates per side on rack lifts.',true],['smartRem','Smarter reminders','A "short on time?" nudge on lifting days you haven’t started.',true],['aiReport','Coach’s note on the report card','Claude writes a few lines on your week.',true],
+  ['streaks','Streaks and records','Personal records and streaks on Today.',true],['backup','Weekly backups','A backup file every week so a new phone doesn’t lose anything.',true]];
+function F(k){const f=(S.prefs||{}).feat||{};return f[k]!==undefined?!!f[k]:!!(FEAT.find(x=>x[0]===k)||[])[3]}
+/* voice */
+const TTS=NATIVE&&Capacitor.Plugins?Capacitor.Plugins.TextToSpeech:null;
+function speak(t){if(!F('voice')||!t)return;t=String(t).replace(/×/g,' by ').replace(/–/g,' to ').replace(/\blb\b/g,'pounds');
+  try{if(TTS){TTS.stop().catch(()=>{});TTS.speak({text:t,lang:'en-US',rate:1.0,pitch:1.0,volume:1.0,category:'playback'}).catch(()=>{})}
+    else if(window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.02;speechSynthesis.speak(u)}}catch(e){}}
+/* barbell helper (Olympic bar, 45 lb) */
+const RACKLIFTS=['x_bench','x_deadlift','x_bbsquat','x_bbpress','x_bbrow','x_bbrdl','x_hipthrust','x_bbthrust','x_bbfloor','x_bbcurl'];
+function plates(total){let side=(total-45)/2;if(side<=0)return '';const out=[];for(const p of [45,35,25,10,5,2.5]){while(side>=p-0.01){out.push(p);side-=p}}return out.join(' + ')}
+function barHelp(id,w,setNo){if(!F('barbell')||!(PR.eq||[]).includes('rack')||!RACKLIFTS.includes(id)||!(w>45))return '';
+  const r5=x=>Math.max(45,Math.round(x/5)*5);const pl=plates(w);
+  return `${setNo===0?`Warm up: bar × 10, ${r5(w*0.5)} × 5, ${r5(w*0.75)} × 3. `:''}${pl?`Each side: ${pl}.`:''}`}
+/* records + streaks */
+function bestBefore(id,beforeKey){const e=EX[id];let b=null;Object.keys(S.logs).filter(k=>k<beforeKey).forEach(k=>(S.logs[k][id]||[]).filter(Boolean).forEach(x=>{if(!b||score(e,x)>score(e,b))b=x}));return b}
+function checkRecord(id,x){if(!F('streaks'))return;const e=EX[id];const b=bestBefore(id,TK);const today_=((S.logs[TK]||{})[id]||[]).filter(Boolean).filter(y=>y!==x);
+  const tb=today_.reduce((m,y)=>!m||score(e,y)>score(e,m)?y:m,null);if(b&&score(e,x)>score(e,b)+0.01&&(!tb||score(e,x)>score(e,tb)+0.01)){S.meta.prs=S.meta.prs||{};S.meta.prs[TK]=(S.meta.prs[TK]||0)+1;toast(`New record: ${e.n} ${fmtSet(e,x)}`);speak(`New record. ${e.n}, ${fmtSet(e,x)}.`)}}
+function streaks(){
+  let lw=0;for(let i=1;i<30;i++){const mon=addDays(today,-DOW-7*i);if(mon<START)break;const s=weekStats(mon);if(s.lifts>=s.planned)lw++;else break}
+  const cw=weekStats(addDays(today,-DOW));if(cw.lifts>=cw.planned)lw++;
+  let pd=0;for(let i=dayFood(TK).p>=PROT?0:1;i<120;i++){const k=key(addDays(today,-i));if(dayFood(k).p>=PROT)pd++;else break}
+  const prs=Object.entries(S.meta.prs||{}).filter(([k])=>k>=key(addDays(today,-30))).reduce((s,[,v])=>s+v,0);
+  return {lw,pd,prs};
+}
+/* backups */
+const FS=NATIVE&&Capacitor.Plugins?Capacitor.Plugins.Filesystem:null;
+function backupJSON(){return JSON.stringify(Object.assign({app:'recomp',v:3,exported:new Date().toISOString()},S),null,1)}
+async function autoBackup(){
+  if(!F('backup')||NEEDS_SETUP)return;if(!S.prefs.lastBackup&&!FS){S.prefs.lastBackup=TK;save();return}const last=S.prefs.lastBackup||'';if(last>key(addDays(today,-7)))return;
+  if(FS){try{await FS.writeFile({path:`Recomp/recomp-backup-${TK}.json`,data:backupJSON(),directory:'DOCUMENTS',encoding:'utf8',recursive:true});
+      try{const r=await FS.readdir({path:'Recomp',directory:'DOCUMENTS'});const fs=(r.files||[]).map(f=>f.name||f).filter(n=>/^recomp-backup-/.test(n)).sort();for(const n of fs.slice(0,-4))await FS.deleteFile({path:`Recomp/${n}`,directory:'DOCUMENTS'})}catch(e){}
+      S.prefs.lastBackup=TK;S.prefs.backupWhere='Documents/Recomp on this phone';save();return}catch(e){}}
+  const sec=document.getElementById('bkSec');if(sec){sec.hidden=false}
+}
+
 /* ---------------- guided workout ---------------- */
 const FIRSTW0={a1:45,a2:50,a3:50,a5:10,a6h:20,a6t:20,b1:25,b2:20,b3:50,b5c:20,b5t:30,x_goblet:30,x_split:20,x_slrdl:20,x_calf:20,x_kbswing:30,x_kbdl:30,x_bbsquat:45,x_bbrdl:45,x_stpress:20,x_bbpress:35,x_bbfloor:45,x_kickback:12,x_dbrow:25,x_bbrow:45,x_rdfly:8,x_bbcurl:30,x_bbthrust:45};
 const FIRSTW={};Object.keys(FIRSTW0).forEach(k=>{let v=FIRSTW0[k]*(PR.sex==='f'?0.55:1)*(PR.exp==='new'?0.8:1);const e=EX[k]||{};
@@ -1835,15 +1893,17 @@ const FIRSTW={};Object.keys(FIRSTW0).forEach(k=>{let v=FIRSTW0[k]*(PR.sex==='f'?
 const G={steps:[],i:0,mode:'set',v:{},rest:{end:0,total:0},iv:null,hold:null};
 function buildSteps(wo,n){const st=[];plan(wo,TK).forEach(g=>{for(let s=0;s<n;s++)g.forEach((id,j)=>st.push({id,s,end:j===g.length-1}))});return st}
 function stepDone(st){const a=(S.logs[TK]||{})[st.id]||[];return !!a[st.s]}
-function upgrade(id){const e=EX[id],p=prevSession(id,TK);if(!p||!e.rng)return false;const d=p.sets.filter(Boolean);return d.length>=Math.min(SESSION.n,p.sets.length)&&d.every(x=>x.r>=e.rng[1])}
+function upgrade(id){const e=EX[id],p=prevSession(id,TK);if(!p||!e.rng)return false;const d=p.sets.filter(Boolean);if(d.some(x=>x.e===3))return false;if(d.length&&d.every(x=>x.e===1)&&d.length>=Math.min(SESSION.n,p.sets.length))return true;return d.length>=Math.min(SESSION.n,p.sets.length)&&d.every(x=>x.r>=e.rng[1])}
 function defaults(st){
   const e=EX[st.id],cur=(S.logs[TK]||{})[st.id]||[],p=prevSession(st.id,TK);
   const prevThis=cur.slice(0,st.s).filter(Boolean).pop();const last=p&&(p.sets[st.s]||p.sets.filter(Boolean).pop());const up=upgrade(st.id);
   if(cur[st.s])return{w:cur[st.s].w,r:cur[st.s].r};
   let w=prevThis?prevThis.w:last?last.w+(up&&e.k==='w'?5:0):(FIRSTW[st.id]||0);
+  if(prevThis&&prevThis.e&&e.k==='w'){if(prevThis.e===1)w+=5;else if(prevThis.e===3)w=Math.max(0,w-5)}
   let r;
   if(e.k==='t'){const best=p?Math.max(...p.sets.filter(Boolean).map(x=>x.r)):0;r=best?(up?best+5:best):e.rng[0]}
   else r=prevThis?prevThis.r:last?(up&&e.k==='w'?e.rng[0]:last.r):(e.rng?e.rng[1]:10);
+  if(prevThis&&prevThis.e&&e.k==='r'){if(prevThis.e===1)r+=2;else if(prevThis.e===3)r=Math.max(1,r-2)}
   return{w,r};
 }
 function sayFor(st){
@@ -1855,6 +1915,8 @@ function sayFor(st){
     return `Last time: ${p.sets.filter(Boolean).map(x=>fmtSet(e,x)).join(', ')}. Match it or beat it.`}
   if(last)return `Last set. Leave 1–2 reps in the tank${prevThis?`, and beat ${prevThis.r}`:''}.`;
   if(e.k==='t')return 'Hips level, squeeze your glutes. Hold it.';
+  if(prevThis&&prevThis.e===1)return e.k==='w'?`That felt easy, so up 5 lb. Match ${prevThis.r}.`:`That felt easy. Go for ${prevThis.r+2}.`;
+  if(prevThis&&prevThis.e===3)return e.k==='w'?'That was a grind, so down 5 lb. Keep it clean.':'Ease off a little. Clean reps.';
   return prevThis?`Same weight. Match ${prevThis.r}.`:'Keep it clean.';
 }
 function startGuided(){
@@ -1873,10 +1935,11 @@ function paintG(){
     const rng=e.k==='t'?`${e.rng[0]}–${e.rng[1]} sec`:e.rng?`${e.rng[0]}–${e.rng[1]} reps`:'1–2 short of failure';
     const canSwap=st.s===0&&!((S.logs[TK]||{})[st.id]||[]).some(Boolean)&&swapOpts(st.id).length;
     body.innerHTML=`${MEDIA.has(st.id)?`<img class="gimg" src="${rm?`${IMG}${st.id}.webp`:`${ANIM}${st.id}.webp`}" alt="${esc(e.n)}">`:`<div class="nocue" style="margin-top:2vh"><b>How to</b><br>${esc(e.c)}</div>`}
-<h2>${esc(e.n)}</h2><p class="sub2">Set ${st.s+1} of ${SESSION.n} · ${rng}</p><div class="say">${esc(sayFor(st))}</div>
+<h2>${esc(e.n)}</h2><p class="sub2">Set ${st.s+1} of ${SESSION.n} · ${rng}</p><div class="say">${esc(sayFor(st))}${barHelp(st.id,G.v.w,st.s)?`<br><b>${esc(barHelp(st.id,G.v.w,st.s))}</b>`:''}</div>
 ${e.k==='w'?`<div class="step"><button type="button" data-g="w-">−</button><div class="v">${G.v.w}<small>lb</small></div><button type="button" data-g="w+">+</button></div>`:''}
 <div class="step"><button type="button" data-g="r-">−</button><div class="v">${G.v.r}<small>${e.k==='t'?'seconds':'reps'}</small></div><button type="button" data-g="r+">+</button></div>
 <div class="cta">${e.k==='t'?`<button class="btn" type="button" data-g="hold">Start ${G.v.r} sec hold</button><button class="lnk" type="button" data-g="done">Already did it · log ${G.v.r} sec</button>`:`<button class="btn" type="button" data-g="done">Done · log set</button>`}${canSwap?'<button class="lnk" type="button" data-g="swap">Swap exercise</button>':''}<button class="lnk" type="button" data-g="skip">Skip this exercise</button></div>`;
+    const sk=`s${G.i}`;if(G.spoken!==sk){G.spoken=sk;speak(`${e.n}. Set ${st.s+1} of ${SESSION.n}. ${e.k==='w'?`${G.v.w} pounds, ${G.v.r} reps.`:e.k==='t'?`${G.v.r} seconds.`:`${G.v.r} reps.`} ${sayFor(st)}`)}
   }else if(G.mode==='swap'){
     const st=G.steps[G.i],e=EX[st.id];document.getElementById('goT').textContent='Swap';
     body.innerHTML=`<h2 style="margin-top:2vh">Swap ${esc(e.n.toLowerCase())}</h2><p class="sub2">Same muscles, different setup. Use this when the equipment is busy or something hurts.</p>
@@ -1890,8 +1953,11 @@ ${e.k==='w'?`<div class="step"><button type="button" data-g="w-">−</button><di
   }else if(G.mode==='rest'){
     const nx=G.steps[G.i],e=EX[nx.id],d=defaults(nx);document.getElementById('goT').textContent='Rest';
     body.innerHTML=`<div class="big" id="gRest"></div><p class="sub2">Next: ${esc(e.n)} · set ${nx.s+1}${e.k==='w'?` · ${d.w} lb × ${d.r}`:e.k==='t'?` · ${d.r} sec`:` · ${d.r} reps`}</p>
+${F('effort')&&G.last?`<div class="ql" style="text-align:center">How was that set?</div><div class="opts" style="justify-content:center">${[[1,'Easy'],[2,'Just right'],[3,'Too hard']].map(([v,l])=>`<button type="button" data-g="eff" data-v="${v}" aria-pressed="${G.lastEff===v}">${l}</button>`).join('')}</div>`:''}
 <div class="cta"><button class="btn ghost" type="button" data-g="add">+15 sec</button><button class="btn" type="button" data-g="next">Skip rest</button></div>`;
+    if(G.spoken!==`r${G.i}`){G.spoken=`r${G.i}`;speak(`Rest ${Math.round(G.rest.total)} seconds. Next, ${e.n}${e.k==='w'?`, ${d.w} pounds`:''}.`)}
     const tick=()=>{const l=Math.ceil((G.rest.end-Date.now())/1000);const el=document.getElementById('gRest');if(el)el.textContent=l>0?`${Math.floor(l/60)}:${pad(l%60)}`:'Go';
+      if(l===10&&G.said10!==G.i){G.said10=G.i;speak('Ten seconds.')}
       if(l<=3&&l>0&&G.lastBeep!==l){beep(660,.08,.15);G.lastBeep=l}if(l<=0){clearInterval(G.iv);beep(988,.18);setTimeout(()=>beep(1319,.25),220);if(navigator.vibrate)navigator.vibrate([200,100,200]);G.mode='set';G.v={};paintG()}};
     tick();G.iv=setInterval(tick,250);
   }else{ // done
@@ -1899,7 +1965,7 @@ ${e.k==='w'?`<div class="step"><button type="button" data-g="w-">−</button><di
     const ids=[...new Set(G.steps.map(s=>s.id))];const ups=[];let sets=0;
     ids.forEach(id=>{const e=EX[id];const cur=((S.logs[TK]||{})[id]||[]).filter(Boolean);sets+=cur.length;const p=prevSession(id,TK);if(!cur.length||!p)return;
       const top=a=>a.reduce((m,x)=>!m||score(e,x)>score(e,m)?x:m,null);const a=top(cur),b=top(p.sets.filter(Boolean));if(score(e,a)>score(e,b)+0.01)ups.push(`${e.n}: ${fmtSet(e,a)} (was ${fmtSet(e,b)})`)});
-    const fin=SESSION.fin;
+    const fin=SESSION.fin;if(G.spoken!=='done'){G.spoken='done';speak(`Lifting done. ${sets} sets.${ups.length?` ${ups.length} lift${ups.length>1?'s':''} went up.`:''}${fin?` Finisher next: ${HIIT[fin].n}.`:''}`)}
     body.innerHTML=`<div class="big" style="margin-top:4vh">✓</div><h2>Lifting done</h2><p class="sub2">${sets} sets logged${ups.length?` · ${ups.length} lift${ups.length>1?'s':''} went up`:''}</p>
 ${ups.length?`<ul class="ups">${ups.map(u=>`<li>↑ ${esc(u)}</li>`).join('')}</ul>`:`<div class="say">${sets?'Solid work. Beat one number next time.':'Nothing logged yet.'}</div>`}
 <div class="cta">${fin?`<button class="btn" type="button" data-g="fin">Finisher: ${esc(HIIT[fin].n)}</button>`:''}<button class="${fin?'lnk':'btn'}" type="button" data-g="close">${fin?'Skip the finisher and finish':'Finish'}</button></div>`;
@@ -1908,7 +1974,7 @@ ${ups.length?`<ul class="ups">${ups.map(u=>`<li>↑ ${esc(u)}</li>`).join('')}</
 function logG(){
   clearInterval(G.hold);const st=G.steps[G.i],e=EX[st.id];
   let r=G.v.r;if(G.mode==='hold'&&G.holdStart&&G.v._early)r=Math.max(1,Math.round((Date.now()-G.holdStart)/1000));
-  S.logs[TK]=S.logs[TK]||{};const arr=S.logs[TK][st.id]=S.logs[TK][st.id]||[];arr[st.s]={w:e.k==='w'?G.v.w:0,r};touch(TK);syncAll(st.id);
+  S.logs[TK]=S.logs[TK]||{};const arr=S.logs[TK][st.id]=S.logs[TK][st.id]||[];arr[st.s]={w:e.k==='w'?G.v.w:0,r};G.last={id:st.id,s:st.s};G.lastEff=null;checkRecord(st.id,arr[st.s]);touch(TK);syncAll(st.id);
   if(navigator.vibrate)navigator.vibrate(30);
   advance(SESSION.short?(st.end?45:0):e.rest);
 }
@@ -1923,6 +1989,7 @@ document.getElementById('go').addEventListener('click',ev=>{
   if(a==='w+'||a==='w-'){G.v.w=Math.max(0,G.v.w+(a==='w+'?5:-5));paintG()}
   else if(a==='r+'||a==='r-'){const stp=e.k==='t'?5:1;G.v.r=Math.max(1,G.v.r+(a==='r+'?stp:-stp));paintG()}
   else if(a==='done')logG();
+  else if(a==='eff'){const L=G.last&&(S.logs[TK]||{})[G.last.id];if(L&&L[G.last.s]){L[G.last.s].e=+b.dataset.v;G.lastEff=+b.dataset.v;touch(TK);G.v={};const rem=G.rest.end;paintG();G.rest.end=rem}}
   else if(a==='hold'){G.mode='hold';G.lastBeep=null;G.v._early=false;paintG()}
   else if(a==='holdstop'){G.v._early=true;logG()}
   else if(a==='skip'){const id=st.id;let j=G.i;while(j<G.steps.length&&G.steps[j].id===id)j++;
@@ -2067,13 +2134,16 @@ document.getElementById('ciShare').addEventListener('click',()=>{navigator.share
 document.getElementById('ciNote').textContent='Builds a summary of last week (Mon–Sun) you can send to Claude or save.';
 
 /* ---------------- backup ---------------- */
-document.getElementById('bExport').addEventListener('click',async()=>{
-  const blob=new Blob([JSON.stringify(Object.assign({app:'recomp',v:2,exported:new Date().toISOString()},S),null,1)],{type:'application/json'});
+document.getElementById('bExport').addEventListener('click',()=>doExport());
+async function doExport(){
+  const blob=new Blob([backupJSON()],{type:'application/json'});
   const name=`recomp-backup-${TK}.json`;
   const file=new File([blob],name,{type:'application/json'});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Recomp backup'});return}catch(e){if(e.name==='AbortError')return}}
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Recomp backup'});markBackup();return}catch(e){if(e.name==='AbortError')return}}
+  markBackup();
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
-});
+}
+function markBackup(){S.prefs.lastBackup=TK;S.prefs.backupWhere='a file you saved';save();const s=document.getElementById('bkSec');if(s)s.hidden=true}
 document.getElementById('bImport').addEventListener('change',ev=>{
   const f=ev.target.files[0];if(!f)return;const r=new FileReader();
   r.onload=()=>{try{const d=JSON.parse(r.result);if(d.app!=='recomp')throw 0;
@@ -2162,6 +2232,8 @@ computeTarget();renderPlanBox();document.getElementById('pEyebrow').textContent=
 if(NEEDS_SETUP)setTimeout(()=>openSetup('new'),300);
 hcSync(7);
 setTimeout(()=>dailyAdjust(false),600);
+setTimeout(()=>autoBackup(),1500);
+document.getElementById('bkGo').onclick=()=>doExport();document.getElementById('bkLater').onclick=()=>{S.prefs.lastBackup=key(addDays(today,-4));save();document.getElementById('bkSec').hidden=true};
 if(LN&&LN.addListener)LN.addListener('localNotificationActionPerformed',a=>{const x=a&&a.notification&&a.notification.extra;if(x&&x.go)show(x.go)});
 const first=(location.hash||'').slice(1);requestAnimationFrame(()=>show(ids.includes(first)?first:'today',true));
 if(!NATIVE&&'serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
