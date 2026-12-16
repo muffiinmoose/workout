@@ -1,0 +1,7 @@
+x_bench 123 KB anim 16 KB still
+m x_bench 256s
+x_hang 158 KB anim 12 KB still
+f x_hang 213s
+bpy                5.3.1
+numpy              2.5.5
+pillow             13.0.0
