@@ -302,6 +302,8 @@ ul.pts{margin:0;padding-left:18px;display:grid;gap:6px}
 <div class="recent" id="recent"></div>
 <div id="logOut"></div></div></div>
 
+<div class="sec" id="adjSec" hidden><div class="card coach" id="adjBox"></div></div>
+
 <div class="sec" id="coachSec" hidden><div class="card coach" id="coach"></div></div>
 
 <div class="sec"><div class="card plan-card" id="planCard"></div></div>
@@ -552,16 +554,20 @@ function shortOf(wo){const ids=W[wo].flat().filter(id=>EX[id]&&EX[id].pat!=='cor
   const main=ids.filter(id=>!['bi','tri','shoulder','calf'].includes(EX[id].pat)).slice(0,4),small=ids.filter(id=>['bi','tri','shoulder','calf'].includes(EX[id].pat)).slice(0,3);
   for(let i=0;i<main.length;i+=2)out.push(main.slice(i,i+2));if(small.length)out.push(small);return out.length?out:W[wo]}
 const W_SHORT={};Object.keys(W).forEach(k=>W_SHORT[k]=shortOf(k));
-function plan(wo,k){const base=(S.meta.short[k]?W_SHORT:W)[wo];const sw=S.meta.swap[k]||{};return base.map(g=>g.map(id=>sw[id]||id))}
+function plan(wo,k){let base=(S.meta.short[k]?W_SHORT:W)[wo];const sw=S.meta.swap[k]||{};const cr=(S.meta.carry||{})[wo];
+  if(cr&&cr.from<=k&&!Object.keys(S.logs).some(d=>d>cr.from&&d<k&&Object.keys(S.logs[d]).some(id=>W[wo].flat().includes(id))))base=[...base].sort((a,b)=>(b.some(id=>cr.ids.includes(id))?1:0)-(a.some(id=>cr.ids.includes(id))?1:0));
+  return base.map(g=>g.map(id=>sw[id]||id))}
 
 
 /* ---------------- day plan ---------------- */
 function dayPlan(d){
   const w=weekOf(d),dw=(d.getDay()+6)%7,dl=((PL.sets||{}).deload||[]).includes(w);
-  const e=PL.week[dw]||{type:'rest'};
+  let e=PL.week[dw]||{type:'rest'};
+  const ad=key(d)===TK&&typeof adjToday==='function'?adjToday():null;
+  if(ad&&ad.today&&ad.today!=='keep'){if(W[ad.today])e={type:'lift',wo:ad.today,fin:null,makeup:true};else if(ad.today==='cardio')e=Object.assign({type:'cardio'},ad.cardio||{t:'Cardio',txt:''});else if(ad.today==='rest')e={type:'rest',t:'Rest day',txt:'Recover today. An easy walk is fine.'}}
   if(e.type==='lift'){let wo=e.wo==='alt'?(w%2===1?'A':'B'):e.wo;if(!W[wo])wo='A';
     const fin=e.fin&&HIIT[e.fin]&&!dl&&(!e.finFrom||w>=e.finFrom)?e.fin:null;
-    return {w,dw,dl,t:`Workout ${wo}`,wo,fin,kc:PL.kcal.lift,nofin:e.finFrom&&w<e.finFrom?`No HIIT finisher until week ${e.finFrom}.`:''}}
+    return {w,dw,dl,t:e.makeup?`Make-up: Workout ${wo}`:`Workout ${wo}`,wo,fin,kc:PL.kcal.lift,nofin:e.finFrom&&w<e.finFrom?`No HIIT finisher until week ${e.finFrom}.`:''}}
   return {w,dw,dl,t:e.t||(e.type==='cardio'?'Cardio day':'Rest day'),txt:e.txt||'',kc:PL.kcal.rest,cardio:e.type==='cardio'};
 }
 
@@ -656,9 +662,10 @@ function syncAll(id){
 }
 
 /* ---------------- today ---------------- */
-const tp=dayPlan(today);
+let tp=dayPlan(today);
 let SESSION={wo:null,n:3,fin:null};
 function renderToday(){
+  tp=dayPlan(today);
   const pre=today<START,post=today>END;
   document.getElementById('tEyebrow').textContent=NEEDS_SETUP?'Welcome':pre?`Plan starts ${DAY[(START.getDay()+6)%7]}, ${fmtD(START)}`:post?'Plan complete':`Week ${WK} of ${WEEKS}${tp.dl?' · deload':''}${PR.name?` · ${PR.name}`:''}`;
   document.getElementById('tTitle').textContent=`${DAY[DOW]}, ${fmtD(today)}`;
@@ -681,6 +688,9 @@ function renderToday(){
   else pc.innerHTML=`<h3>${esc(tp.t)}</h3><p>${esc(tp.txt)}</p>`;
   const ta_=dayActs(TK);if(ta_.length)pc.innerHTML+=`<p style="margin-top:8px">Logged today: ${esc(ta_.map(a=>`${a.name} ${a.min>=90?Math.round(a.min/60*10)/10+' h':a.min+' min'}`).join(', '))}</p>`;
   if(!post&&!NEEDS_SETUP)pc.innerHTML+=`<button class="btn" type="button" data-else style="margin-left:${wo&&!allDone?'8px':'0'};background:rgba(255,255,255,.18);color:#fff">Did something else</button>`;
+  const ad=S.adj[TK];const as=document.getElementById('adjSec');
+  if(ad&&(ad.notes||[]).length&&!NEEDS_SETUP){as.hidden=false;document.getElementById('adjBox').innerHTML=`<div class="who">Today's adjustment</div>${ad.undone?'<p class="note">Turned off. You’re on the original plan today.</p>':ad.notes.map(n=>`<p>${esc(n)}</p>`).join('')}${!ad.undone&&ad.extra?`<p><b>Add:</b> ${esc(ad.extra)}</p>`:''}<button type="button" class="lnkb" data-adj="${ad.undone?'redo':'undo'}">${ad.undone?'Use the adjustment':'Undo, keep my original plan'}</button>`}
+  else as.hidden=true;
   const pf=document.getElementById('pcFin');if(pf)pf.onclick=()=>runInterval(HIIT[fin],{lead:10});
   if(!pre&&!post&&!NEEDS_SETUP&&DOW===0&&WK>1)pc.innerHTML+=`<button class="btn" type="button" data-go="progress" style="margin-left:8px">Week report</button>`;
   document.getElementById('tSub').textContent=NEEDS_SETUP?'Two minutes of questions, then your plan is ready.':pre?'Weigh in every morning this week.':(wo?'Check in, then hit Start. The app walks you through every set.':'Recovery day. Hit your steps and protein.');
@@ -921,6 +931,7 @@ function commitLog(){
     if(e.type==='weight')S.weights[e.day]=e.lb;
     if(e.type==='note'){S.notes['n'+e.day]=((S.notes['n'+e.day]||'')+' '+e.text).trim()}});
   days.forEach(k=>touch(k));
+  if(days.has(YK)||[...days].some(k=>k<TK))setTimeout(()=>dailyAdjust(true),300);
   LOG.reply=d.reply&&!d.local?d.reply:'Saved.';LOG.draft=null;document.getElementById('logIn').value='';
   if(navigator.vibrate)navigator.vibrate(30);
   renderEverything();
@@ -1032,7 +1043,8 @@ function renderCoach(){
 }
 
 /* ---------------- 1. self-adjusting calorie targets ---------------- */
-function kcFor(d){const p=dayPlan(d),T=S.prefs.tgt;if(T&&T.base&&!T.learning&&d>=addDays(START,14))return p.wo?T.lift:T.base;return p.kc||1800}
+function kcFor(d){const v=kcBase(d);const a=key(d)===TK&&typeof adjToday==='function'?adjToday():null;return a&&a.kcal?Math.max(PL.kcal.floor,v+a.kcal):v}
+function kcBase(d){const p=dayPlan(d),T=S.prefs.tgt;if(T&&T.base&&!T.learning&&d>=addDays(START,14))return p.wo?T.lift:T.base;return p.kc||1800}
 function computeTarget(){
   if(today<addDays(START,14))return null;
   const w=weekOf(today),T=S.prefs.tgt||{};if(T.wk===w&&!T.learning)return T;
@@ -1575,6 +1587,63 @@ async function addCalendar(){
 // missing picture: use the other figure's, or hide it until the render ships
 document.addEventListener('error',e=>{const t=e.target;if(!t||t.tagName!=='IMG')return;const u=t.getAttribute('src')||'';
   if(/(^|\/)(img|anim)\/f\//.test(u)){t.setAttribute('src',u.replace(/(img|anim)\/f\//,'$1/'))}else if(/(^|\/)(img|anim)\//.test(u))t.style.visibility='hidden'},true);
+/* ---------------- daily adjustment: react to what actually happened ---------------- */
+S.adj=S.adj||{};S.meta.carry=S.meta.carry||{};
+const isCardioAct=a=>a.min>=20&&['cardio','ruck','walk','sport','hiit'].includes(a.kind);
+function liftShare(k){const p=dayPlan(parse(k));if(!p.wo)return null;const n=setsFor(p.w),L=S.logs[k]||{};const ids=plan(p.wo,k).flat();
+  const done=ids.reduce((s,id)=>s+Math.min(n,(L[id]||[]).filter(Boolean).length),0);
+  return {wo:p.wo,share:ids.length?done/(ids.length*n):0,skipped:ids.filter(id=>!(L[id]||[]).some(Boolean)),acted:(S.acts[k]||[]).some(a=>a.kind==='lift')}}
+function daySummary(k){const d=parse(k),p=dayPlan(d),f=dayFood(k),a=dayActs(k),c=S.checks[k]||{},h=S.hc[k]||{};const ls=liftShare(k);
+  return `${DAYL[(d.getDay()+6)%7]} ${k}: planned ${p.wo?`Workout ${p.wo}`:p.t}${ls?` → ${ls.acted&&ls.share<0.3?'lifted (logged as an activity)':Math.round(ls.share*100)+'% of sets logged'}${ls.skipped.length&&ls.share>0?`, skipped ${ls.skipped.map(id=>EX[id].n).join(', ')}`:''}`:''}${a.length?`; did ${a.map(x=>`${x.name} ${x.min} min`).join(', ')}`:''}; food ${f.n?`≈ ${Math.round(f.kcal)} kcal, ${Math.round(f.p)} g protein (target ${kcFor(d)})`:'not logged'}${f.alc>=1?`, ${Math.round(f.alc)} drinks`:''}${c.energy?`; energy ${c.energy}/5`:''}${c.body==='pain'?`; PAIN ${c.painWhere||''}`:c.body==='sore'?'; sore':''}${h.sleep?`; slept ${(h.sleep/60).toFixed(1)} h`:''}${S.notes['n'+k]?`; note: ${S.notes['n'+k]}`:''}`}
+function ruleAdjust(){
+  const out={kcal:0,today:'keep',extra:'',carry:{},notes:[]};if(today<START||today>END)return out;
+  const tpl=dayPlan(today);const yk=YK,yp=dayPlan(parse(yk));const yf=dayFood(yk);const tgt=kcFor(parse(yk));
+  if(yf.n&&yf.kcal>tgt+300){const over=Math.round(yf.kcal-tgt);out.kcal=-Math.min(300,Math.round(over/2/50)*50);out.notes.push(`Yesterday ran about ${fmtN(over)} over. Today's target is ${Math.abs(out.kcal)} lower${tpl.wo?'':', and a 30-minute walk helps'}. No need to starve it off.`)}
+  else if(yf.n&&yf.kcal<Math.max(PL.kcal.floor-300,tgt-600)){out.kcal=200;out.notes.push(`Only about ${fmtN(yf.kcal)} yesterday. Eat 200 more today so you keep your muscle.`)}
+  // missed or partial lifts in the last 3 days
+  let missed=null;
+  for(let i=1;i<=3;i++){const k=key(addDays(today,-i));if(parse(k)<START)break;const ls=liftShare(k);if(!ls)continue;
+    if(ls.acted&&ls.share<0.3)continue;
+    if(ls.share===0&&!missed&&!dayActs(k).some(isCardioAct))missed={k,wo:ls.wo};
+    else if(ls.share>0&&ls.share<0.9&&ls.skipped.length){out.carry[ls.wo]=ls.skipped;if(i<=2)out.notes.push(`You got through most of Workout ${ls.wo} ${i===1?'yesterday':DAYL[(parse(k).getDay()+6)%7]}. ${listJoin(ls.skipped.map(id=>EX[id].n))} ${ls.skipped.length>1?'go':'goes'} first next time.`)}}
+  const done=key(addDays(today,-DOW));const madeUp=Object.entries(S.adj).some(([k,a])=>k>=done&&k<TK&&a.today&&/^[ABC]$/.test(a.today));
+  if(missed&&!tpl.wo&&!madeUp&&!liftDone(TK)){out.today=missed.wo;out.notes.push(`Workout ${missed.wo} got missed ${DAYL[(parse(missed.k).getDay()+6)%7]}. Today is a make-up day: do it now instead of today's ${tpl.t.toLowerCase()}.`)}
+  else if(missed&&tpl.wo)out.notes.push(`Workout ${missed.wo} got missed. Do today's Workout ${tpl.wo} as planned and keep the week moving.`);
+  // skipped cardio yesterday
+  if(yp.cardio&&!dayActs(yk).some(isCardioAct)&&!liftDone(yk)){
+    if(out.today==='keep'&&!tpl.wo){out.today='cardio';out.cardio={t:yp.t,txt:yp.txt};out.notes.push(`Yesterday's ${yp.t.toLowerCase()} didn't happen, so it moves to today.`)}
+    else if(tpl.wo){out.extra=PR.eq.includes('bike')?'15 minutes easy on the bike after lifting':PR.eq.includes('tread')?'15 minutes of incline walking after lifting':'a 20-minute walk later today';out.notes.push(`Skipped yesterday's ${yp.t.toLowerCase()}. Add ${out.extra} to make up for it.`)}}
+  return out;
+}
+function cleanAdj(v,base){const o=JSON.parse(JSON.stringify(base));if(!v||typeof v!=='object')return o;
+  const d=Math.round(+v.kcal_delta/50)*50;if(Number.isFinite(d)&&Math.abs(d)<=400)o.kcal=d;
+  const tdy=String(v.today||'keep');if(tdy==='keep'||tdy==='rest'||(tdy==='cardio')||(W[tdy]&&!dayPlan(today).wo))o.today=tdy;
+  if(tdy==='cardio'&&!o.cardio){const c=PL.week.find(x=>x.type==='cardio');o.cardio=c?{t:c.t,txt:c.txt}:{t:'Cardio',txt:'30–40 minutes of easy cardio.'}}
+  if(typeof v.extra==='string')o.extra=v.extra.slice(0,120);
+  if(v.carry&&typeof v.carry==='object'){Object.keys(v.carry).forEach(w=>{if(W[w]&&Array.isArray(v.carry[w]))o.carry[w]=v.carry[w].filter(id=>W[w].flat().includes(id)).slice(0,4)})}
+  if(Array.isArray(v.notes)&&v.notes.length)o.notes=v.notes.filter(x=>typeof x==='string').map(x=>x.slice(0,220)).slice(0,3);
+  o.by='claude';return o}
+async function dailyAdjust(force){
+  if(NEEDS_SETUP||today<addDays(START,1)||today>END)return;
+  if(S.adj[TK]&&!force&&(S.adj[TK].by==='claude'||!smartOn()))return;
+  const base=ruleAdjust();base.by='rules';S.adj[TK]=Object.assign({},S.adj[TK]&&S.adj[TK].undone?{undone:true}:{},base);applyCarry();save();renderToday();renderCoach();
+  if(!smartOn())return;
+  const prompt=`You are the personal trainer inside ${PR.name||'the user'}'s fitness app. It's ${DAYL[DOW]} ${TK}, week ${WK} of ${WEEKS}. Decide today's adjustments from what actually happened.
+Today's plan: ${(d=>d.wo?`Workout ${d.wo}${d.fin?' + '+HIIT[d.fin].n:''}`:`${d.t}: ${d.txt}`)(dayPlan(today))}. Calorie target today ${kcFor(today)} (floor ${PL.kcal.floor}), protein ${PROT} g.
+Weekly plan: ${PL.week.map((d,i)=>`${DAY[i]} ${d.type==='lift'?'Workout '+d.wo:d.t||d.type}`).join(', ')}.
+Workout A: ${W.A.flat().map(id=>`${id}=${EX[id].n}`).join(', ')}. Workout B: ${W.B.flat().map(id=>`${id}=${EX[id].n}`).join(', ')}.
+Last 4 days:
+${[4,3,2,1].map(i=>key(addDays(today,-i))).filter(k=>parse(k)>=START).map(daySummary).join('\n')||'(plan just started)'}
+Today so far: ${daySummary(TK)}
+The app's rules suggest: ${JSON.stringify(base)}
+Rules: one make-up lift per week at most, only on a non-lifting day; don't stack two hard days after pain or very poor sleep; calorie changes stay between -300 and +300 and never below the floor; a bad day of eating gets a small correction, not punishment. Speak like a direct, encouraging coach in 1–3 short notes, plain words, no emojis.
+Return ONLY JSON: {"kcal_delta":0,"today":"keep|A|B|cardio|rest","extra":"","carry":{"A":["ids to do first next time"]},"notes":[""]}`;
+  try{const v=await askClaude(prompt,false);if(v){const o=cleanAdj(v,base);if(S.adj[TK]&&S.adj[TK].undone)o.undone=true;S.adj[TK]=o;applyCarry();save();renderToday();renderCoach()}}catch(e){}
+}
+function applyCarry(){const a=S.adj[TK];if(!a||a.undone)return;Object.entries(a.carry||{}).forEach(([w,ids])=>{if(ids&&ids.length)S.meta.carry[w]={ids,from:TK}})}
+function adjToday(){const a=(S.adj||{})[TK];return a&&!a.undone?a:null}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-adj]');if(!b)return;const a=S.adj[TK];if(!a)return;a.undone=b.dataset.adj==='undo';save();renderToday();renderCoach();toast(a.undone?'Back to the original plan for today':'Adjustment back on')});
+
 /* ---------------- guided workout ---------------- */
 const FIRSTW0={a1:45,a2:50,a3:50,a5:10,a6h:20,a6t:20,b1:25,b2:20,b3:50,b5c:20,b5t:30,x_goblet:30,x_split:20,x_slrdl:20,x_calf:20,x_kbswing:30,x_kbdl:30,x_bbsquat:45,x_bbrdl:45,x_stpress:20,x_bbpress:35,x_bbfloor:45,x_kickback:12,x_dbrow:25,x_bbrow:45,x_rdfly:8,x_bbcurl:30,x_bbthrust:45};
 const FIRSTW={};Object.keys(FIRSTW0).forEach(k=>{let v=FIRSTW0[k]*(PR.sex==='f'?0.55:1)*(PR.exp==='new'?0.8:1);const e=EX[k]||{};
@@ -1908,6 +1977,7 @@ window.addEventListener('resize',()=>show((location.hash||'#today').slice(1),tru
 computeTarget();renderPlanBox();document.getElementById('pEyebrow').textContent=PR.goalWt&&PR.wt?`${PR.wt} → ${PR.goalWt} lb by ${fmtD(END)}`:`${GOALS[PR.goal]||'Your plan'} · ${fmtD(START)}–${fmtD(END)}`;renderToday();renderRings();renderCI();renderFR();renderCoach();renderWorkouts();wireLog();paintLog();renderSettings();scheduleNotifs();renderChart();renderHist();renderTargets();renderReport();renderBody();
 if(NEEDS_SETUP)setTimeout(()=>openSetup('new'),300);
 hcSync(7);
+setTimeout(()=>dailyAdjust(false),600);
 if(LN&&LN.addListener)LN.addListener('localNotificationActionPerformed',a=>{const x=a&&a.notification&&a.notification.extra;if(x&&x.go)show(x.go)});
 const first=(location.hash||'').slice(1);requestAnimationFrame(()=>show(ids.includes(first)?first:'today',true));
 if(!NATIVE&&'serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
