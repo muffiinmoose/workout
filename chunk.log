@@ -1,0 +1,7 @@
+x_dbbench 84 KB anim 11 KB still
+m x_dbbench 191s
+x_carry 82 KB anim 7 KB still
+f x_carry 164s
+bpy                5.3.1
+numpy              2.5.5
+pillow             13.0.0
