@@ -451,3 +451,152 @@ class JumpingJack:
         P['hand']=hands; return P
     def build(s,ctx): pass
     def update(s,t,T,ctx): pass
+
+# ---------------------------------------------------------------- rack, bench and bands
+def bench_lie(B,bz=0.44,shy=0.50):
+    """supine on a flat bench running along y; shoulders at y=shy"""
+    rs=(B.H['upperarm01.L'].z-B.H['spine05'].z)
+    root=Vector((0,shy-rs,bz+0.115))
+    feet={S:dict(at=(sg*0.36,root.y-0.40,0.083),fwd=(sg*0.25,-1,0),up=(0,0,1),pole=(sg*0.6,-0.4,1)) for S,sg in SIDES}
+    return dict(pelvis_R=Rx(-math.pi/2),pelvis_at=root,flex=0.0,neck=0.06,foot=feet,no_drop=True)
+@ex('x_bench')
+class BenchPress:
+    title='Barbell bench press'; prim=['chest']; sec=['triceps','front_delts']
+    cam=((2.3,-1.3,1.55),(0,0.25,0.75),42); still=((2.1,-1.0,1.6),(0,0.3,0.75),44); still_t=1.0
+    def build(s,ctx):
+        import equip3; s.bar=equip3.oly_bar('ob',ctx['mm']); equip3.flat_bench(ctx['mm'],(0,0.30,0)); equip3.rack(ctx['mm'],y=0.78,hook=1.12)
+    def P(s,t,B):
+        P=bench_lie(B); P['clav']={'L':(0,lerp(-0.12,0.08,t)),'R':(0,lerp(-0.12,0.08,t))}
+        sh,_=shoulders(B,P); hands={}
+        for S,sg in SIDES:
+            g=lerp(Vector((sh[S].x+sg*0.19,sh[S].y-0.13,sh[S].z+0.13)),Vector((sh[S].x+sg*0.13,sh[S].y-0.05,sh[S].z+0.63)),t)
+            hands[S]=dict(grip=g,fing=(0,0.25,1),palm=(0,-1,0.15),pole=lerp((sg,0.25,-0.6),(sg,0.2,-0.3),t),curl=0.92)
+        P['hand']=hands; return P
+    def update(s,t,T,ctx): bar_in_hands(s.bar,T,_BODY[0])
+@ex('x_dbbench')
+class DBBench(DBs):
+    title='Dumbbell bench press'; prim=['chest']; sec=['triceps','front_delts']
+    cam=((2.3,-1.3,1.55),(0,0.25,0.75),42); still=((2.1,-1.0,1.6),(0,0.3,0.75),44); still_t=0.0
+    def build(s,ctx):
+        DBs.build(s,ctx); import equip3; equip3.flat_bench(ctx['mm'],(0,0.30,0))
+    def P(s,t,B):
+        P=bench_lie(B); P['clav']={'L':(0,lerp(-0.12,0.08,t)),'R':(0,lerp(-0.12,0.08,t))}
+        sh,_=shoulders(B,P); hands={}
+        for S,sg in SIDES:
+            g=lerp(Vector((sh[S].x+sg*0.17,sh[S].y-0.09,sh[S].z+0.12)),Vector((sh[S].x+sg*0.03,sh[S].y-0.05,sh[S].z+0.64)),t)
+            hands[S]=dict(grip=g,fing=(0,0.25,1),palm=(0,-1,0.15),pole=lerp((sg,0.2,-0.6),(sg,0.2,-0.3),t),curl=0.92)
+        P['hand']=hands; return P
+@ex('x_deadlift')
+class Deadlift:
+    title='Barbell deadlift'; prim=['glutes','hamstrings','lower_back']; sec=['quads','forearms','traps']
+    cam=((2.8,-1.2,1.05),(0,0,0.7),46); still=((2.5,-1.6,1.1),(0,0,0.68),48); still_t=0.0
+    def build(s,ctx): import equip3; s.bar=equip3.oly_bar('ob',ctx['mm'])
+    def P(s,t,B):
+        reach=B.L['L']['a']+B.L['L']['b']+0.07
+        feet={S:dict(at=(sg*0.15,0.0,0.083),fwd=(sg*0.12,-1,0),up=(0,0,1),pole=(sg*0.3,-1,0)) for S,sg in SIDES}
+        # find a hip height where straight arms just reach the bar on the floor
+        best=None
+        for z in [0.62+0.02*i for i in range(14)]:
+            Pb=dict(pelvis_at=(0,0.13,z),pelvis_R=Rx(0.95),flex=0.04,foot=feet)
+            sh,_=shoulders(B,Pb);g=((sh['L']+sh['R'])/2).z-reach
+            if g<=0.235:best=z
+        z0=best or 0.70
+        P=dict(pelvis_at=lerp((0,0.13,z0),(0,-0.008,B.H['spine05'].z-0.005),t),pelvis_R=Rx(lerp(0.95,-0.02,t)),flex=lerp(0.04,0.0,t),neck=lerp(-0.45,0.04,t),foot=feet,
+               clav={'L':(-0.06,-0.04),'R':(-0.06,-0.04)})
+        sh,_=shoulders(B,P);hands={}
+        for S,sg in SIDES:
+            g=sh[S]+Vector((0,-0.02,-reach)); g.x=sg*0.24; g.y=lerp(-0.03,-0.07,t); g.z=max(g.z,0.225)
+            hands[S]=dict(grip=g,fing=(0,0,-1),palm=(0,1,0),pole=(sg*0.6,1,0),curl=0.95)
+        P['hand']=hands; return P
+    def update(s,t,T,ctx): bar_in_hands(s.bar,T,_BODY[0])
+@ex('x_hipthrust')
+class HipThrust:
+    title='Barbell hip thrust'; prim=['glutes']; sec=['hamstrings','quads']
+    cam=((3.0,-0.5,0.95),(0,0.05,0.42),40); still=((2.7,-0.9,1.0),(0,0.05,0.45),42); still_t=1.0
+    def build(s,ctx):
+        import equip3; s.bar=equip3.oly_bar('ob',ctx['mm']); equip3.flat_bench(ctx['mm'],(0,0.52,0),rot=math.pi/2)
+    def P(s,t,B):
+        rs=(B.H['upperarm01.L'].z-B.H['spine05'].z); shp=Vector((0,0.40,0.50))
+        ph=lerp(0.62,0.0,t); d=Vector((0,math.cos(ph),math.sin(ph)))
+        root=shp-d*(rs-0.04)
+        feet={S:dict(at=(sg*0.20,-0.30,0.083),fwd=(sg*0.12,-1,0),up=(0,0,1),pole=(sg*0.25,-0.5,1)) for S,sg in SIDES}
+        hands={S:dict(space='pelvis',grip=(sg*0.30,-0.19,1.0),fing=(0,-0.35,-1),palm=(0,1,0.15),pole=(sg,-0.5,0.5),curl=0.92) for S,sg in SIDES}
+        return dict(pelvis_R=Rx(-math.pi/2+ph),pelvis_at=root,flex=lerp(0.10,0.0,t),neck=lerp(0.35,0.55,t),foot=feet,hand=hands,no_drop=True)
+    def update(s,t,T,ctx): bar_in_hands(s.bar,T,_BODY[0])
+@ex('x_bandpull')
+class BandPullApart:
+    title='Band pull-apart'; prim=['rear_delts','mid_back']; sec=['traps']
+    cam=((1.0,-3.0,1.55),(0,0,1.25),44); still=((1.3,-2.6,1.65),(0,0,1.3),44); still_t=1.0
+    def build(s,ctx): import equip3; s.band=equip3.Band(ctx['mm'],r=0.009)
+    def P(s,t,B):
+        P=dict(foot=stand_feet(B,0.14),neck=0.03,clav={'L':(0.02,lerp(-0.12,0.18,t)),'R':(0.02,lerp(-0.12,0.18,t))})
+        sh,_=shoulders(B,P);r=B.L['L']['a']+B.L['L']['b']+0.04;hands={}
+        for S,sg in SIDES:
+            a=lerp(0.12,1.45,t);d=Vector((sg*math.sin(a),-math.cos(a),-0.03)).normalized()
+            hands[S]=dict(grip=sh[S]+d*r+Vector((-sg*0.18*(1-t),0,0)),fing=d,palm=(0,0,-1),pole=(sg*0.2,0,-1),curl=0.9)
+        P['hand']=hands; s.t=t; return P
+    def update(s,t,T,ctx):
+        import equip3; B=_BODY[0]; a=gw('L',T,B); b=gw('R',T,B)
+        s.band.set(equip3.sag(a,b,0.05*(1-t)+0.005,9,(0,0.3,-1)))
+@ex('x_bandwalk')
+class BandWalk:
+    title='Lateral band walk'; prim=['glutes']; sec=['quads','abs']
+    cam=((0.9,-3.0,0.95),(0.1,0,0.7),44); still=((1.2,-2.7,1.0),(0.1,0,0.7),44); still_t=0.5
+    def build(s,ctx): import equip3; s.band=equip3.Band(ctx['mm'],closed=True,r=0.011)
+    def P(s,t,B):
+        lw=lerp(0.15,0.36,t);lift=0.06*math.sin(math.pi*t)
+        feet={'L':dict(at=(lw,0.0,0.083+lift),fwd=(0.1,-1,0),up=(0,0,1),pole=(0.4,-1,0)),'R':dict(at=(-0.15,0.0,0.083),fwd=(-0.1,-1,0),up=(0,0,1),pole=(-0.4,-1,0))}
+        P=dict(pelvis_at=(lerp(0,0.10,t),0.07,0.92),pelvis_R=Rx(0.28),flex=0.12,neck=-0.25,side=lerp(0,0.03,t),foot=feet,clav={'L':(0,0),'R':(0,0)})
+        P['hand']={S:dict(space='chest',grip=(sg*0.05,-0.26,1.36),fing=(-sg*0.3,-0.4,1),palm=(-sg,0,0),pole=(sg*0.6,0.2,-1),curl=0.75) for S,sg in SIDES}
+        return P
+    def update(s,t,T,ctx):
+        import equip3; B=_BODY[0];c={}
+        for S in 'LR':
+            h=T['upperleg01.'+S]@B.L[S]['hip'];k=T['lowerleg01.'+S]@B.L[S]['kn'];c[S]=h.lerp(k,0.78)
+        z=(c['L'].z+c['R'].z)/2;c['L'].z=c['R'].z=z
+        s.band.set(equip3.stadium(c['R'],c['L'],0.072))
+
+# ---------------------------------------------------------------- grip and hanging (climbing, rucking)
+def hang_pose(B,t,bz,top):
+    """hanging from a bar at height bz over y=0; top 0..1 = how far the pull goes"""
+    reach=B.L['L']['a']+B.L['L']['b']+0.06
+    rs=(B.H['upperarm01.L'].z-B.H['spine05'].z)
+    shz=bz-reach*(1-top)-0.10*top
+    root=Vector((0,0.06+0.05*top,shz-rs))
+    feet={S:dict(space='pelvis',at=tuple(B.L[S]['hip']+Vector((sg*0.02,0.30,-0.52))),fwd=(0,-0.4,-1),up=(0,1,-0.4),pole=(0,-1,0)) for S,sg in SIDES}
+    return dict(pelvis_R=Rx(0.06),pelvis_at=root,flex=-0.05,neck=lerp(0.15,0.25,top),foot=feet,clav={'L':(lerp(0.32,0.05,top),lerp(0.05,0.18,top)),'R':(lerp(0.32,0.05,top),lerp(0.05,0.18,top))},no_drop=True)
+@ex('x_pullup')
+class PullUp:
+    title='Pull-up'; prim=['lats']; sec=['biceps','mid_back','forearms','abs']
+    cam=((2.3,-2.2,1.6),(0,0.05,1.45),46); still=((2.0,-2.2,1.75),(0,0.05,1.55),48); still_t=1.0
+    def build(s,ctx):
+        import equip3; equip3.rack(ctx['mm'],y=-0.03,hook=1.25,height=2.45); s.z=2.43
+    def P(s,t,B):
+        P=hang_pose(B,t,2.43,t); hands={}
+        for S,sg in SIDES: hands[S]=dict(grip=(sg*0.30,-0.03,2.43),fing=(0,-0.3,-1) if t<0 else (0,-0.35,-1),palm=(0,-1,0.2),pole=lerp((sg,0.2,0.0),(sg*0.6,0.4,-1),t),curl=0.95)
+        P['hand']=hands; return P
+    def update(s,t,T,ctx): pass
+@ex('x_hang')
+class DeadHang:
+    title='Dead hang'; prim=['forearms','lats']; sec=['abs','side_delts']
+    cam=((2.3,-2.2,1.6),(0,0.05,1.45),46); still=((2.0,-2.2,1.75),(0,0.05,1.55),48); still_t=0.5
+    orbit=0.35
+    def build(s,ctx):
+        import equip3; equip3.rack(ctx['mm'],y=-0.03,hook=1.25,height=2.45)
+    def P(s,t,B):
+        P=hang_pose(B,t,2.43,0.0); P['pelvis_at']=P['pelvis_at']+Vector((0,0.015*math.sin(t*math.pi*2),0))
+        P['hand']={S:dict(grip=(sg*0.30,-0.03,2.43),fing=(0,-0.35,-1),palm=(0,-1,0.2),pole=(sg,0.2,0.0),curl=0.95) for S,sg in SIDES}
+        return P
+    def update(s,t,T,ctx): pass
+@ex('x_carry')
+class FarmerCarry(DBs):
+    title='Farmer carry'; prim=['forearms','traps']; sec=['abs','glutes','calves']
+    cam=((2.4,-2.4,1.1),(0,0,0.9),48); still=((2.2,-2.3,1.15),(0,0,0.9),48); still_t=0.0
+    def P(s,t,B):
+        feet={}
+        for S,sg in SIDES:
+            k=(1-t) if S=='L' else t; lift=0.16*k
+            feet[S]=dict(at=(sg*0.13,-0.02-0.08*k,0.083+lift),fwd=(sg*0.06,-1,-0.25*k),up=(0,-0.25*k,1),pole=(sg*0.1,-1,0.2))
+        P=dict(pelvis_at=B.H['spine05']+Vector((0,0.0,-0.02)),pelvis_R=Rx(0.03),side=lerp(-0.03,0.03,t),foot=feet,neck=0.03,clav={'L':(-0.12,0),'R':(-0.12,0)})
+        P['hand']={S:hang(sg,(sg*0.16,0.02,-1),(-sg,0,0)) for S,sg in SIDES}
+        return P
