@@ -1,0 +1,17 @@
+00:00.249  blend            | Read blend: "/home/claude/r3d/char_f.blend"
+00:00.311  cycles           | WARNING CUEW initialization failed: Error opening the library
+00:06.313  render           | Saved: '/home/claude/r3d/out_f/x_bench/f00.png'
+00:12.078  render           | Saved: '/home/claude/r3d/out_f/x_bench/f01.png'
+00:17.842  render           | Saved: '/home/claude/r3d/out_f/x_bench/f02.png'
+00:23.588  render           | Saved: '/home/claude/r3d/out_f/x_bench/f03.png'
+00:29.349  render           | Saved: '/home/claude/r3d/out_f/x_bench/f04.png'
+00:35.117  render           | Saved: '/home/claude/r3d/out_f/x_bench/f05.png'
+00:40.916  render           | Saved: '/home/claude/r3d/out_f/x_bench/f06.png'
+00:46.700  render           | Saved: '/home/claude/r3d/out_f/x_bench/f07.png'
+00:52.482  render           | Saved: '/home/claude/r3d/out_f/x_bench/f08.png'
+00:58.263  render           | Saved: '/home/claude/r3d/out_f/x_bench/f09.png'
+01:04.051  render           | Saved: '/home/claude/r3d/out_f/x_bench/f10.png'
+01:09.833  render           | Saved: '/home/claude/r3d/out_f/x_bench/f11.png'
+01:15.632  render           | Saved: '/home/claude/r3d/out_f/x_bench/f12.png'
+01:21.461  render           | Saved: '/home/claude/r3d/out_f/x_bench/f13.png'
+01:37.483  render           | Saved: '/home/claude/r3d/out_f/x_bench/still.png'
