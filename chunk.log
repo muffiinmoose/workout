@@ -1,0 +1,5 @@
+x_carry 83 KB anim 7 KB still
+m x_carry 166s
+bpy                5.3.1
+numpy              2.5.5
+pillow             13.0.0
