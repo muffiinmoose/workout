@@ -1201,7 +1201,7 @@ Goal: ${GOALS[p.goal]}${p.goalWt?`, target ${p.goalWt} lb`:''}, over ${p.weeks||
 Experience: ${p.exp}. Sessions: about ${p.minutes} min. Lifting days: ${(p.lift||[]).map(d=>DAYL[d]).join(', ')}. Cardio days: ${(p.cardio||[]).map(d=>DAYL[d]).join(', ')||'none'}.
 Equipment: ${(p.eq||[]).map(x=>(EQ.find(q=>q[0]===x)||[x,x])[1]).join(', ')||'none (bodyweight only)'}${p.eq.includes('db')?`; dumbbells up to ${p.dbMax||30} lb each`:''}${p.eq.includes('bar')?`; barbell up to about ${p.barMax||60} lb`:''}${p.eq.includes('ruck')?`; ruck ${p.ruckLb||30} lb`:''}.
 Eating: ${p.eat==='omad'?'one meal a day':p.eat==='16:8'?'16:8 window':'regular meals'}. Fitness tracker: ${p.tracker}.
-Never use these exercises: ${(p.avoid||[]).map(id=>EX[id]?EX[id].n:id).join(', ')||'none'}. Injuries / limits / dislikes (their words): ${p.limits||'none'}.`}
+Never use these exercises: ${(p.avoid||[]).map(id=>EX[id]?EX[id].n:id).join(', ')||'none'}. Injuries / limits / dislikes: ${p.limits||'none'}.${p.about?`\nTheir setup answers, in their own words:\n${p.about}`:''}`}
 const PLAN_JSON=`{"title":"","summary":"two sentences on why this plan fits them","workouts":{"A":[["id"],["id","id"]],"B":[["id"]]},
 "week":[{"type":"lift","wo":"A","fin":"sprints|row|circuit|incline|body|null","finFrom":1},{"type":"cardio","t":"short title","txt":"what to do, one sentence"},{"type":"rest","t":"Rest day","txt":""}],
 "sets":{"n":3,"ramp":2,"rampWeeks":2,"deload":[8]},"kcal":{"rest":0,"lift":0,"floor":0},"protein":0,"steps":0,"checkpoints":[["YYYY-MM-DD",0]],"tips":["short rule for adjusting"]}`;
@@ -1291,13 +1291,14 @@ const SU={step:0,p:null,plan:null,busy:false,mode:'new'};
 function suDefaults(){const nx=addDays(today,(7-DOW)%7||7);
   return {name:'',fig:null,sex:null,age:null,ht:66,wt:null,goal:null,goalWt:null,weeks:12,focus:[],lift:[0,2,4],cardio:[1,5],minutes:40,exp:'some',
     eq:['bowflex','trx','db','bar','kb','mball','ruck','bike','rower','tread'],dbMax:30,barMax:60,ruckLb:30,eat:'regular',tracker:'none',avoid:[],limits:'',startMode:DOW===0?'today':'monday',start:DOW===0?TK:key(nx)}}
-function openSetup(mode){SU.mode=mode||'new';SU.step=0;SU.plan=null;SU.p=mode==='redo'&&S.profile?JSON.parse(JSON.stringify(S.profile)):suDefaults();
+function openSetup(mode){SU.mode=mode||'new';SU.step=0;SU.plan=null;SU.phase=smartOn()?'ai':'form';SU.a=0;SU.ans={};SU.note='';SU.warned=null;SU.p=mode==='redo'&&S.profile?JSON.parse(JSON.stringify(S.profile)):suDefaults();
   if(mode==='redo'){SU.p.wt=(S.weights[Object.keys(S.weights).sort().pop()])||SU.p.wt;SU.p.startMode=DOW===0?'today':'monday';SU.p.goalWt=SU.p.goalWt||null}
   document.getElementById('setup').hidden=false;document.body.style.overflow='hidden';paintSU()}
 function closeSetup(){document.getElementById('setup').hidden=true;document.body.style.overflow=''}
 const chip=(f,v,lbl,on)=>`<button type="button" class="chp" data-su="${f}" data-v="${esc(String(v))}" aria-pressed="${!!on}">${esc(lbl)}</button>`;
 const SUSTEPS=5;
 function paintSU(){
+  if(SU.phase==='ai'){paintAI();return}
   const p=SU.p,b=document.getElementById('suBody');const st=SU.step;
   document.getElementById('suBar').style.width=`${Math.min(100,100*st/(SUSTEPS+1))}%`;
   document.getElementById('suBack').style.visibility=st>0&&st<=SUSTEPS&&!SU.busy?'visible':'hidden';
@@ -1307,6 +1308,7 @@ function paintSU(){
   if(st===0){T.textContent=SU.mode==='new'?'Welcome':'Redo setup';
     const fi=Math.floor((p.ht||66)/12),inch=(p.ht||66)%12;
     b.innerHTML=`<h2>${SU.mode==='new'?"Let's build your plan":'Update your plan'}</h2><p class="sub2">A few quick questions, about two minutes. Claude builds workouts and targets around your answers, and you can change them any time.</p>
+${smartOn()?'':`<details class="fold" style="margin-top:12px"><summary>Set up by typing to Claude instead</summary><div class="in"><p class="note" style="margin:0 0 8px">Needs an Anthropic API key (console.anthropic.com). It stays on this phone and also powers the food log.</p><div class="wtin"><input id="suKey0" type="password" autocomplete="off" placeholder="sk-ant-…" style="font:16px Inter,sans-serif"><button class="btn" type="button" data-su-go="aikey">Use Claude</button></div></div></details>`}
 <label class="ql" for="suName">Your first name</label><input class="qi" id="suName" value="${esc(p.name||'')}" autocomplete="given-name">
 <div class="ql">Body type, for the calorie math and the exercise pictures</div><div class="opts">${chip('fig','m','Male',p.fig==='m')}${chip('fig','f','Female',p.fig==='f')}</div>
 <div class="row3"><label class="ql">Age<input class="qi" id="suAge" type="number" inputmode="numeric" value="${p.age||''}"></label>
@@ -1352,7 +1354,7 @@ ${P.checkpoints&&P.checkpoints.length?`<p class="note" style="margin:0 0 10px">C
 <ul class="week">${days}</ul>${Object.keys(P.workouts).map(wl).join('')}
 ${P.tips&&P.tips.length?`<ul class="pts">${P.tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}<p class="note">${P.by==='claude'?'Built by Claude.':'Built from the app’s rules. Add an API key later and Claude can refine it.'}</p>`;
 }
-function suRead(){const p=SU.p,v=id=>{const e=document.getElementById(id);return e?e.value:null};
+function suRead(){if(SU.phase==='ai'){aiRead();return}const p=SU.p,v=id=>{const e=document.getElementById(id);return e?e.value:null};
   if(SU.step===0){p.name=(v('suName')||'').trim().slice(0,30);p.age=+v('suAge')||null;p.ht=(+v('suFt'))*12+(+v('suIn'));p.wt=+v('suWt')||null;p.sex=p.fig}
   if(SU.step===1){const g=+v('suGw');p.goalWt=g>=80&&g<=500?g:null}
   if(SU.step===3){p.eq=[...document.querySelectorAll('[data-eq]')].filter(x=>x.checked).map(x=>x.dataset.eq);p.dbMax=+v('suDb')||30;p.barMax=+v('suBar')||60;p.ruckLb=+v('suRuck')||30}
@@ -1370,7 +1372,11 @@ document.getElementById('setup').addEventListener('click',async ev=>{
     else p[f]=num;
     if(f==='startMode')p.start=num==='today'?TK:key(addDays(today,(7-DOW)%7||7));
     paintSU();return}
+  const un=ev.target.closest('[data-unav]');if(un){suRead();SU.p.avoid=SU.p.avoid.filter(x=>x!==un.dataset.unav);paintSU();return}
   const g=ev.target.closest('[data-su-go]');if(!g)return;const a=g.dataset.suGo;
+  if(a==='anext'||a==='abuild'){aiGo(a);return}
+  if(a==='aikey'){const k=document.getElementById('suKey0');const v=k&&k.value.trim();if(!/^sk-ant-/.test(v||'')){toast('That doesn’t look like an Anthropic key');return}
+    try{localStorage.setItem('recomp-key',v)}catch(e){}g.textContent='Checking…';try{await apiJSON('Reply with only this JSON: {"ok":true}');SU.phase='ai';SU.a=0;toast('Claude is on');paintSU()}catch(e){try{localStorage.removeItem('recomp-key')}catch(_){}toast('Key didn’t work');g.textContent='Use Claude'}return}
   if(a==='next'){suRead();const er=suCheck();if(er){toast(er);return}SU.step++;paintSU()}
   else if(a==='build'||a==='rebuild'){
     const k=document.getElementById('suKey');if(k&&k.value.trim().startsWith('sk-ant-')){try{localStorage.setItem('recomp-key',k.value.trim())}catch(e){}}
@@ -1388,7 +1394,10 @@ document.getElementById('setup').addEventListener('click',async ev=>{
     S.plan=P;S.prefs.lastCheck=TK;save();toast('Plan saved');setTimeout(()=>location.reload(),350)}
   else if(a==='cancel')closeSetup();
 });
-document.getElementById('suBack').addEventListener('click',()=>{if(SU.busy)return;if(SU.step===7){SU.step=SU.mode==='revise'?7:5}else if(SU.step>0)SU.step--;paintSU()});
+document.getElementById('suBack').addEventListener('click',()=>{if(SU.busy)return;
+  if(SU.phase==='ai'){if(SU.a>AIQ.length)SU.a=AIQ.length-1;else if(SU.a>0)SU.a--;paintSU();return}
+  if(SU.step===7&&SU.mode!=='revise'&&SU.ans&&Object.keys(SU.ans).length){SU.phase='ai';SU.a=AIQ.length+1;paintSU();return}
+  if(SU.step===7){SU.step=SU.mode==='revise'?7:5}else if(SU.step>0)SU.step--;paintSU()});
 document.getElementById('suX').addEventListener('click',closeSetup);
 async function planCheckIn(request){
   if(!smartOn()){toast('Plan check-ins need Claude: add an API key in Settings');return}
@@ -1397,6 +1406,84 @@ async function planCheckIn(request){
   try{SU.plan=await revisePlan(request)}catch(e){SU.plan=null}
   SU.busy=false;if(!SU.plan){toast('Claude could not reach a plan just now. Try again.');closeSetup();return}SU.step=7;paintSU();
 }
+/* ---------------- AI-driven setup: type your answers, Claude turns them into the profile ---------------- */
+const AIQ=[
+ {k:'about',t:'About you',h:'Tell me about yourself',ph:"e.g. I'm Ana, 31, 5'5\" and about 150 lb. Desk job, I walk the dog most days. Had a baby two years ago.",fig:true},
+ {k:'goal',t:'Your goal',h:'What do you want out of this, and by when?',ph:'e.g. Tone up and get my strength back, lose about 10 lb by spring. I care most about my legs and core.'},
+ {k:'week',t:'Your week',h:'When can you work out, and for how long?',ph:'e.g. Monday, Wednesday and Thursday after the kids are down, 30–40 minutes. Weekends are busy. I have done some lifting before.'},
+ {k:'gear',t:'Your gear',h:'What do you have?',gear:true,ph:'Anything else about your gear? (optional)'},
+ {k:'food',t:'Food and limits',h:'How do you eat, and what should I work around?',ph:"e.g. Three meals, I snack at night. Bad left knee, and I hate burpees and lunges.",tracker:true}];
+function paintAI(){
+  const b=document.getElementById('suBody'),p=SU.p,a=SU.a;const T=document.getElementById('suT');
+  document.getElementById('suBar').style.width=`${Math.min(100,100*(a+1)/(AIQ.length+3))}%`;
+  document.getElementById('suBack').style.visibility=a>0&&!SU.busy?'visible':'hidden';document.getElementById('suX').hidden=SU.mode==='new';
+  if(a<AIQ.length){const q=AIQ[a];T.textContent=q.t;const ans=(SU.ans||{})[q.k]||'';
+    b.innerHTML=`<h2>${esc(q.h)}</h2>${a===0?`<p class="sub2">${SU.mode==='new'?'Type it however you like. Claude turns your answers into a plan, and you can check everything before it’s saved.':'Change whatever is different now.'}</p>`:''}
+${q.fig?`<div class="ql">Pictures and calorie math use a</div><div class="opts">${chip('fig','m','Male body',p.fig==='m')}${chip('fig','f','Female body',p.fig==='f')}</div>`:''}
+${q.gear?`<div class="eqs">${EQ.map(([k,v])=>`<label class="eqr"><input type="checkbox" data-eq="${k}" ${p.eq.includes(k)?'checked':''}><span>${esc(v)}</span></label>`).join('')}</div>`:''}
+<textarea class="qi" id="aiAns" rows="${q.gear?2:5}" style="margin-top:12px" placeholder="${esc(q.ph)}">${esc(ans)}</textarea>
+${CL.dict?'<p class="note" style="margin:6px 0 0">Tip: tap the mic on your keyboard to talk instead of typing.</p>':''}
+${q.tracker?`<div class="ql">Fitness tracker</div><div class="opts">${[['garmin','Garmin'],['none','No tracker'],['other','Another one']].map(([v,l])=>chip('tracker',v,l,p.tracker===v)).join('')}</div>`:''}
+<div class="cta"><button class="btn" type="button" data-su-go="anext">${a===AIQ.length-1?'Done, show me what you got':'Next'}</button></div>`;
+  }else if(a===AIQ.length){T.textContent='Reading';b.innerHTML=`<div class="big" style="font-size:44px;margin-top:20vh">…</div><p class="sub2">Claude is reading your answers.</p>`}
+  else{T.textContent='Check this';
+    const fi=Math.floor((p.ht||66)/12),inch=(p.ht||66)%12;
+    b.innerHTML=`<h2>Here’s what I got</h2><p class="sub2">Fix anything that’s off, then I’ll build the plan.</p>
+${SU.note?`<div class="say2">${esc(SU.note)}</div>`:''}
+<div class="row3"><label class="ql">Name<input class="qi" id="cName" value="${esc(p.name||'')}"></label><label class="ql">Age<input class="qi" id="cAge" type="number" inputmode="numeric" value="${p.age||''}"></label><label class="ql">Weight<input class="qi" id="cWt" type="number" inputmode="decimal" step="0.1" value="${p.wt||''}" placeholder="lb"></label></div>
+<div class="row3" style="grid-template-columns:1.6fr 1fr 0.8fr"><label class="ql">Height<span class="hrow"><select class="qi" id="cFt">${[4,5,6,7].map(x=>`<option ${x===fi?'selected':''}>${x}</option>`).join('')}</select><small>ft</small><select class="qi" id="cIn">${[...Array(12).keys()].map(x=>`<option ${x===inch?'selected':''}>${x}</option>`).join('')}</select><small>in</small></span></label>
+<label class="ql">Goal weight<input class="qi" id="cGw" type="number" inputmode="decimal" value="${p.goalWt||''}" placeholder="optional"></label><label class="ql">Weeks<input class="qi" id="cWk" type="number" inputmode="numeric" value="${p.weeks||12}"></label></div>
+<div class="ql">Body</div><div class="opts">${chip('fig','m','Male',p.fig==='m')}${chip('fig','f','Female',p.fig==='f')}</div>
+<div class="ql">Goal</div><div class="opts">${Object.entries(GOALS).map(([k,v])=>chip('goal',k,v,p.goal===k)).join('')}</div>
+<div class="ql">Lifting days</div><div class="opts days">${DAY.map((d,i)=>chip('lift',i,d,p.lift.includes(i))).join('')}</div>
+<div class="ql">Cardio days</div><div class="opts days">${DAY.map((d,i)=>chip('cardio',i,d,p.cardio.includes(i))).join('')}</div>
+<div class="row3"><label class="ql">Minutes<input class="qi" id="cMin" type="number" inputmode="numeric" value="${p.minutes||40}"></label><div style="grid-column:span 2"><div class="ql">Experience</div><div class="opts">${[['new','New'],['some','Some'],['experienced','A lot']].map(([v,l])=>chip('exp',v,l,p.exp===v)).join('')}</div></div></div>
+<div class="ql">Start</div><div class="opts">${chip('startMode','today','Today',p.startMode==='today')}${DOW?chip('startMode','monday','Next Monday',p.startMode==='monday'):''}</div>
+<label class="ql" for="cLim">Work around</label><textarea class="qi" id="cLim" rows="2">${esc(p.limits||'')}</textarea>
+${(p.avoid||[]).length?`<div class="ql">Leaving out</div><div class="opts">${p.avoid.map(id=>`<button type="button" class="chp" data-unav="${esc(id)}" aria-pressed="true">${esc(EX[id]?EX[id].n:id)} ✕</button>`).join('')}</div>`:''}
+<div class="cta"><button class="btn" type="button" data-su-go="abuild">Looks right, build my plan</button></div>`}
+  b.scrollTop=0;
+}
+function aiRead(){const p=SU.p,v=id=>{const e=document.getElementById(id);return e?e.value:null};
+  if(SU.a<AIQ.length){const t=document.getElementById('aiAns');if(t){SU.ans=SU.ans||{};SU.ans[AIQ[SU.a].k]=t.value.trim().slice(0,800)}
+    if(AIQ[SU.a].gear)p.eq=[...document.querySelectorAll('[data-eq]')].filter(x=>x.checked).map(x=>x.dataset.eq)}
+  else if(SU.a>AIQ.length){p.name=(v('cName')||'').trim().slice(0,30);p.age=+v('cAge')||null;p.wt=+v('cWt')||null;p.ht=(+v('cFt'))*12+(+v('cIn'));
+    const g=+v('cGw');p.goalWt=g>=80&&g<=500?g:null;p.weeks=Math.min(52,Math.max(4,+v('cWk')||12));p.minutes=Math.min(120,Math.max(15,+v('cMin')||40));p.limits=(v('cLim')||'').trim().slice(0,400);p.sex=p.fig}}
+function aboutText(){return AIQ.map(q=>`${q.h}\n${(SU.ans||{})[q.k]||'(no answer)'}`).join('\n\n')}
+async function aiParse(){
+  const p=SU.p;
+  const prompt=`You are setting up a fitness app for a new user. Read their answers and fill in their profile. Today is ${DAYL[DOW]} ${TK}.
+${aboutText()}
+They picked: ${p.fig==='f'?'female':p.fig==='m'?'male':'no'} body type for pictures; gear: ${p.eq.join(', ')||'none'}; tracker: ${p.tracker}.
+Exercise library ids (use these for "avoid" when they name a move they hate or can't do): ${Object.entries(EX).map(([id,e])=>`${id}=${e.n}`).join('; ')}
+Rules: days are numbers 0=Mon … 6=Sun. Height in inches, weights in lb (convert kg or stone). Goal is one of lose (lose fat), tone (tone up), gain (build muscle), strength (get stronger), fit (feel fitter). weeks = how long the plan should run (default 12; if they name a date, count the weeks from today). Pick lift and cardio days from what they said; if they only give a number of days, spread them out. exp is new, some or experienced. eat is regular, 16:8 or omad. focus can include glutes, arms, core, back, cardio. limits = a short plain summary of injuries, health issues and dislikes in their own terms. startMode is today or monday. note = one short friendly sentence naming anything important you had to guess or that's missing, or "" if nothing.
+Return ONLY JSON: {"name":"","sex":"m|f|null","age":0,"ht":0,"wt":0,"goal":"","goalWt":null,"weeks":12,"focus":[],"lift":[],"cardio":[],"minutes":40,"exp":"some","eat":"regular","limits":"","avoid":[],"startMode":"monday","note":""}`;
+  const v=await askClaude(prompt,false);if(!v||typeof v!=='object')throw new Error('no answer');
+  const num=(x,lo,hi)=>Number.isFinite(+x)&&+x>=lo&&+x<=hi?+x:null;const days=a=>Array.isArray(a)?[...new Set(a.map(Number).filter(d=>d>=0&&d<=6))]:[];
+  if(typeof v.name==='string'&&v.name.trim())p.name=v.name.trim().slice(0,30);
+  if(!p.fig&&(v.sex==='m'||v.sex==='f'))p.fig=v.sex;p.sex=p.fig;
+  p.age=num(v.age,13,95)||p.age;p.ht=num(v.ht,48,90)||p.ht;p.wt=num(v.wt,80,500)||p.wt;p.goalWt=num(v.goalWt,80,500);
+  if(GOALS[v.goal])p.goal=v.goal;p.weeks=num(v.weeks,4,52)||p.weeks||12;
+  if(Array.isArray(v.focus))p.focus=v.focus.filter(x=>['glutes','arms','core','back','cardio'].includes(x));
+  const L=days(v.lift);if(L.length>=1)p.lift=L;p.cardio=days(v.cardio).filter(d=>!p.lift.includes(d));
+  p.minutes=num(v.minutes,15,120)||p.minutes;if(['new','some','experienced'].includes(v.exp))p.exp=v.exp;if(['regular','16:8','omad'].includes(v.eat))p.eat=v.eat;
+  if(typeof v.limits==='string')p.limits=v.limits.slice(0,400);if(Array.isArray(v.avoid))p.avoid=[...new Set([...(p.avoid||[]),...v.avoid.filter(id=>EX[id])])];
+  if(v.startMode==='today'||v.startMode==='monday')p.startMode=DOW===0?'today':v.startMode;
+  p.start=p.startMode==='today'?TK:key(addDays(today,(7-DOW)%7||7));
+  SU.note=typeof v.note==='string'?v.note.slice(0,200):'';p.about=aboutText().slice(0,3000);
+}
+async function aiGo(a){
+  if(a==='anext'){aiRead();if(SU.a===0&&!SU.p.fig){toast('Pick a body type for the pictures');return}
+    const q=AIQ[SU.a];if(!q.gear&&!((SU.ans||{})[q.k]||'').trim()){toast('Type a few words, or tap Next again to skip');if(!SU.warned){SU.warned=q.k;return}}
+    SU.warned=null;SU.a++;
+    if(SU.a===AIQ.length){SU.busy=true;paintAI();try{await aiParse()}catch(e){toast('Claude could not read that just now. Fill in the details below.')}SU.busy=false;SU.a=AIQ.length+1}
+    paintAI()}
+  else if(a==='abuild'){aiRead();const p=SU.p;
+    if(!p.fig){toast('Pick male or female');return}if(!(p.age>=13))return toast('Add your age');if(!(p.wt>=80))return toast('Add your weight');if(!p.goal)return toast('Pick a goal');if(p.lift.length<2)return toast('Pick at least 2 lifting days');
+    SU.extra=`In their own words:\n${aboutText()}`;SU.phase='form';SU.busy=true;SU.step=6;paintSU();
+    try{SU.plan=await buildPlan(p,SU.extra)}catch(e){SU.plan=localPlan(p)}SU.busy=false;SU.step=7;paintSU()}
+}
+
 /* ---------------- your plan (Progress tab) ---------------- */
 function renderPlanBox(){
   const el=document.getElementById('planBox');if(!el||NEEDS_SETUP)return;
