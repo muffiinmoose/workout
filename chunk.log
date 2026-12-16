@@ -1,0 +1,5 @@
+x_deadlift 105 KB anim 9 KB still
+m x_deadlift 176s
+bpy                5.3.1
+numpy              2.5.5
+pillow             13.0.0
