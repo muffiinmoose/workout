@@ -2,7 +2,7 @@
 set -e
 cd "$(dirname "$0")"
 npm init -y > /dev/null
-npm install --no-audit --no-fund @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor/local-notifications@8 @capgo/capacitor-health@8 @capacitor-community/text-to-speech@8 @capacitor/filesystem@8
+npm install --no-audit --no-fund @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor/local-notifications@8 @capgo/capacitor-health@8 @capacitor-community/text-to-speech@8 @capacitor/filesystem@8 @capacitor/haptics@8 @capacitor/share@8
 mkdir -p www
 cp -r ../index.html ../foods.js ../manifest.webmanifest ../icon-192.png ../icon-512.png ../privacypolicy.html ../img ../anim ../fonts www/
 npx cap add android
@@ -14,6 +14,11 @@ sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-p
 sed -i 's#<application#<queries><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>\n    <application#' $M
 R=android/app/src/main/res
 cp -r res/* $R/
+# home screen widget + the bridge the app uses to feed it
+J=android/app/src/main/java/com/muffiinmoose/recomp
+cp java/*.java $J/
+sed -i 's#</application>#    <receiver android:name=".RecompWidget" android:exported="false">\n            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>\n            <meta-data android:name="android.appwidget.provider" android:resource="@xml/recomp_widget_info" />\n        </receiver>\n    </application>#' $M
+grep -n "RecompWidget\|launchMode" $M
 VC=$(( RUN_NUMBER + 10 ))
 sed -i "s/versionCode 1$/versionCode $VC/; s/versionName \"1.0\"/versionName \"1.$VC\"/" android/app/build.gradle
 printf '%s' "$SIGNING_KEY" > /tmp/pass.txt
