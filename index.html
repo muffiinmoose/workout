@@ -677,7 +677,7 @@ S=fixStore(S);
 const THEMES=[['','Ember','#FF9D5C','#F0512E','#C41F3E'],['berry','Berry','#FF8FB1','#E2457A','#8E2A8C'],['ocean','Ocean','#5CD3FF','#2F7CF0','#3A2FC4'],['forest','Forest','#B8E86A','#2FB36B','#137A67'],['violet','Violet','#C9A2FF','#8350F0','#4B2BB0'],['gold','Gold','#FFD66B','#F59E1B','#D2561C']];
 function applyTheme(){const t=S.prefs.theme||'';if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme}
 applyTheme();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save on this device')}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save on this device')}mirrorSoon()};
 
 /* ---------------- dates ---------------- */
 const pad=n=>String(n).padStart(2,'0');
@@ -1610,6 +1610,8 @@ function suDefaults(){const nx=addDays(today,(7-DOW)%7||7);
   return {name:'',fig:null,sex:null,age:null,ht:66,wt:null,goal:null,goals:[],acts:[],goalWt:null,weeks:12,focus:[],lift:[0,2,4],cardio:[1,5],minutes:40,exp:'some',
     eq:['bowflex','trx','db','bar','kb','mball','ruck','bike','rower','tread'],dbMax:30,barMax:60,ruckLb:30,eat:'regular',tracker:'none',avoid:[],limits:'',startMode:DOW===0?'today':'monday',start:DOW===0?TK:key(nx)}}
 function openSetup(mode){SU.mode=mode||'new';SU.step=0;SU.plan=null;SU.phase=smartOn()?'ai':'form';SU.a=0;SU.ans={};SU.note='';SU.warned=null;SU.p=mode==='redo'&&S.profile?JSON.parse(JSON.stringify(S.profile)):suDefaults();
+  SU.ans=JSON.parse(JSON.stringify(S.prefs.suAns||{}));
+  if(mode==='redo'&&SU.phase==='ai'){SU.a=AIQ.length+1;SU.parsed='profile'}
   if(mode==='redo'){SU.p.goals=SU.p.goals||(SU.p.goal?[SU.p.goal]:[]);SU.p.acts=SU.p.acts||[];SU.p.wt=(S.weights[Object.keys(S.weights).sort().pop()])||SU.p.wt;SU.p.startMode=DOW===0?'today':'monday';SU.p.goalWt=SU.p.goalWt||null}
   document.getElementById('setup').hidden=false;document.body.style.overflow='hidden';paintSU()}
 function closeSetup(){document.getElementById('setup').hidden=true;document.body.style.overflow=''}
@@ -1625,7 +1627,7 @@ function paintSU(){
   const next=(lbl='Next')=>`<div class="cta"><button class="btn" type="button" data-su-go="next">${lbl}</button></div>`;
   if(st===0){T.textContent=SU.mode==='new'?'Welcome':'Redo setup';
     const fi=Math.floor((p.ht||66)/12),inch=(p.ht||66)%12;
-    b.innerHTML=`<h2>${SU.mode==='new'?"Let's build your plan":'Update your plan'}</h2><p class="sub2">A few quick questions, about two minutes. Claude builds workouts and targets around your answers, and you can change them any time.</p>
+    b.innerHTML=`<h2>${SU.mode==='new'?"Let's build your plan":'Update your plan'}</h2><p class="sub2">A few quick questions, about two minutes. Claude builds workouts and targets around your answers, and you can change them any time.</p>${SU.mode==='new'?'<p style="text-align:center;margin:10px 0 0"><label class="lnkb" for="bImport" style="cursor:pointer">Set up before? Restore from a backup file</label></p>':''}
 ${smartOn()?'':`<details class="fold" style="margin-top:12px"><summary>Set up by typing to Claude instead</summary><div class="in"><p class="note" style="margin:0 0 8px">Needs an Anthropic API key (console.anthropic.com). It stays on this phone and also powers the food log.</p><div class="wtin"><input id="suKey0" type="password" autocomplete="off" placeholder="sk-ant-…" style="font:16px var(--f)"><button class="btn" type="button" data-su-go="aikey">Use Claude</button></div></div></details>`}
 <label class="ql" for="suName">Your first name</label><input class="qi" id="suName" value="${esc(p.name||'')}" autocomplete="given-name">
 <div class="ql">Body type, for the calorie math and the exercise pictures</div><div class="opts">${chip('fig','m','Male',p.fig==='m')}${chip('fig','f','Female',p.fig==='f')}</div>
@@ -1695,7 +1697,7 @@ document.getElementById('setup').addEventListener('click',async ev=>{
     paintSU();return}
   const un=ev.target.closest('[data-unav]');if(un){suRead();SU.p.avoid=SU.p.avoid.filter(x=>x!==un.dataset.unav);paintSU();return}
   const g=ev.target.closest('[data-su-go]');if(!g)return;const a=g.dataset.suGo;
-  if(a==='anext'||a==='abuild'||a==='aretry'){aiGo(a);return}
+  if(a==='anext'||a==='abuild'||a==='aretry'||a==='arestart'){aiGo(a);return}
   if(a==='aikey'){const k=document.getElementById('suKey0');const v=k&&k.value.trim();if(!/^sk-ant-/.test(v||'')){toast('That doesn’t look like an Anthropic key');return}
     try{localStorage.setItem('recomp-key',v)}catch(e){}g.textContent='Checking…';try{await apiJSON('Reply with only this JSON: {"ok":true}');SU.phase='ai';SU.a=0;toast('Claude is on');paintSU()}catch(e){const bad=/^40[13]/.test(String(e.message));if(bad)try{localStorage.removeItem('recomp-key')}catch(_){}toast(bad?'That key was turned down. Check it and paste it again.':whyFail(e));g.textContent='Use Claude'}return}
   if(a==='next'){suRead();const er=suCheck();if(er){toast(er);return}SU.step++;paintSU()}
@@ -1740,7 +1742,7 @@ function paintAI(){
   document.getElementById('suBar').style.width=`${Math.min(100,100*(a+1)/(AIQ.length+3))}%`;
   document.getElementById('suBack').style.visibility=a>0&&!SU.busy?'visible':'hidden';document.getElementById('suX').hidden=SU.mode==='new';
   if(a<AIQ.length){const q=AIQ[a];T.textContent=q.t;const ans=(SU.ans||{})[q.k]||'';
-    b.innerHTML=`<h2>${esc(q.h)}</h2>${a===0?`<p class="sub2">${SU.mode==='new'?'Type it however you like. Claude turns your answers into a plan, and you can check everything before it’s saved.':'Change whatever is different now.'}</p>`:''}
+    b.innerHTML=`<h2>${esc(q.h)}</h2>${a===0?`<p class="sub2">${SU.mode==='new'?'Type it however you like. Claude turns your answers into a plan, and you can check everything before it’s saved.':'Change whatever is different now.'}</p>${SU.mode==='new'?'<p style="text-align:center;margin:10px 0 0"><label class="lnkb" for="bImport" style="cursor:pointer">Set up before? Restore from a backup file</label></p>':''}`:''}
 ${q.fig?`<div class="ql">Body type, for the pictures and calorie math</div><div class="opts">${chip('fig','m','Male body',p.fig==='m')}${chip('fig','f','Female body',p.fig==='f')}</div>`:''}
 ${q.gear?`<div class="eqs">${EQ.map(([k,v])=>`<label class="eqr"><input type="checkbox" data-eq="${k}" ${p.eq.includes(k)?'checked':''}><span>${esc(v)}</span></label>`).join('')}</div>`:''}
 <textarea class="qi" id="aiAns" rows="${q.gear?2:5}" style="margin-top:12px" placeholder="${esc(q.ph)}">${esc(ans)}</textarea>
@@ -1750,7 +1752,7 @@ ${q.tracker?`<div class="ql">Fitness tracker</div><div class="opts">${[['garmin'
   }else if(a===AIQ.length){T.textContent='Reading';b.innerHTML=`<div class="big" style="font-size:44px;margin-top:20vh">…</div><p class="sub2">Claude is reading your answers.</p>`}
   else{T.textContent='Check this';
     const fi=Math.floor((p.ht||66)/12),inch=(p.ht||66)%12;
-    b.innerHTML=`<h2>Here’s what I got</h2><p class="sub2">Fix anything that’s off, then I’ll build the plan.</p>
+    b.innerHTML=(SU.parsed==='profile'?`<h2>Your setup</h2><p class="sub2">Everything you entered before is saved here. Change what’s different, then rebuild.</p><p style="text-align:center;margin:8px 0 0"><button type="button" class="lnkb" data-su-go="arestart">Answer the questions again</button></p>`:`<h2>Here’s what I got</h2><p class="sub2">Fix anything that’s off, then I’ll build the plan.</p>`)+`
 ${SU.parsed==='local'&&smartOn()?`<div class="retry"><p>${esc(SU.note||'Claude didn’t answer, so the app read your answers itself.')}</p><button type="button" class="btn" data-su-go="aretry">Try Claude again</button></div>`:SU.note?`<div class="say2">${esc(SU.note)}</div>`:''}
 <div class="row3"><label class="ql">Name<input class="qi" id="cName" value="${esc(p.name||'')}"></label><label class="ql">Age<input class="qi" id="cAge" type="number" inputmode="numeric" value="${p.age||''}"></label><label class="ql">Weight<input class="qi" id="cWt" type="number" inputmode="decimal" step="0.1" value="${p.wt||''}" placeholder="lb"></label></div>
 <div class="row3" style="grid-template-columns:1.6fr 1fr 0.8fr"><label class="ql">Height<span class="hrow"><select class="qi" id="cFt">${[4,5,6,7].map(x=>`<option ${x===fi?'selected':''}>${x}</option>`).join('')}</select><small>ft</small><select class="qi" id="cIn">${[...Array(12).keys()].map(x=>`<option ${x===inch?'selected':''}>${x}</option>`).join('')}</select><small>in</small></span></label>
@@ -1769,7 +1771,7 @@ ${(p.avoid||[]).length?`<div class="ql">Leaving out</div><div class="opts">${p.a
   const vw='a'+SU.a;if(SU._vw!==vw){b.scrollTop=0;SU._vw=vw}
 }
 function aiRead(){const p=SU.p,v=id=>{const e=document.getElementById(id);return e?e.value:null};
-  if(SU.a<AIQ.length){const t=document.getElementById('aiAns');if(t){SU.ans=SU.ans||{};SU.ans[AIQ[SU.a].k]=t.value.trim().slice(0,800)}
+  if(SU.a<AIQ.length){const t=document.getElementById('aiAns');if(t){SU.ans=SU.ans||{};SU.ans[AIQ[SU.a].k]=t.value.trim().slice(0,800);S.prefs.suAns=JSON.parse(JSON.stringify(SU.ans));save()}
     if(AIQ[SU.a].gear)p.eq=[...document.querySelectorAll('[data-eq]')].filter(x=>x.checked).map(x=>x.dataset.eq)}
   else if(SU.a>AIQ.length){p.name=(v('cName')||'').trim().slice(0,30);p.age=+v('cAge')||null;p.wt=+v('cWt')||null;p.ht=(+v('cFt'))*12+(+v('cIn'));
     const g=+v('cGw');p.goalWt=g>=80&&g<=500?g:null;p.weeks=Math.min(52,Math.max(4,+v('cWk')||12));p.minutes=Math.min(120,Math.max(15,+v('cMin')||40));p.limits=(v('cLim')||'').trim().slice(0,400);p.sex=p.fig}}
@@ -1841,6 +1843,7 @@ async function aiGo(a){
     SU.warned=null;SU.a++;
     if(SU.a===AIQ.length){SU.busy=true;paintAI();try{await aiParse();SU.parsed='claude'}catch(e){const got=localAbout(SU.p);SU.parsed='local';const why=whyFail(e);SU.note=`${why} The app read your answers itself and filled in what it could, so check each field below.`;if(!got)SU.note=`${why} The app couldn’t find numbers in your answers either, so fill in the fields below or try again.`}SU.busy=false;SU.a=AIQ.length+1}
     paintAI()}
+  else if(a==='arestart'){SU.a=0;SU.parsed=null;SU.note='';paintAI();const gb=document.querySelector('#setup .gb');if(gb)gb.scrollTop=0}
   else if(a==='aretry'){aiRead();SU.a=AIQ.length;SU.busy=true;paintAI();try{await aiParse();SU.parsed='claude';SU.note='';toast('Claude read your answers')}catch(e){SU.note=whyFail(e)+' The fields below are what the app read.';toast('Still no answer from Claude')}SU.busy=false;SU.a=AIQ.length+1;paintAI();const gb=document.querySelector('#setup .gb');if(gb)gb.scrollTop=0}
   else if(a==='abuild'){aiRead();const p=SU.p;
     if(!p.fig){toast('Pick male or female');return}if(!(p.age>=13))return toast('Add your age');if(!(p.wt>=80))return toast('Add your weight');if(!(p.goals||[]).length)return toast('Pick at least one goal');if(p.lift.length<2)return toast('Pick at least 2 lifting days');
@@ -2389,6 +2392,10 @@ function markBackup(){S.prefs.lastBackup=TK;S.prefs.backupWhere='a file you save
 document.getElementById('bImport').addEventListener('change',ev=>{
   const f=ev.target.files[0];if(!f)return;const r=new FileReader();
   r.onload=()=>{try{const d=JSON.parse(r.result);if(d.app!=='recomp')throw 0;
+    if(!S.plan&&d.plan){closeSetup();restoreAll(d);return}
+    if(d.fast&&Array.isArray(d.fast.log)){const seen=new Set(S.fast.log.map(x=>x.start));S.fast.log=S.fast.log.concat(d.fast.log.filter(x=>!seen.has(x.start))).sort((a,b)=>a.start-b.start)}
+    S.water=Object.assign({},d.water||{},S.water);if(Array.isArray(d.events)){const ids=new Set(S.events.map(e=>e.id));S.events=S.events.concat(d.events.filter(e=>!ids.has(e.id)))}
+    if(d.meta&&d.meta.xp>(S.meta.xp||0))S.meta.xp=d.meta.xp;
     S.logs=Object.assign({},S.logs,d.logs||{});S.weights=Object.assign({},S.weights,d.weights||{});S.notes=Object.assign({},S.notes,d.notes||{});S.checks=Object.assign({},S.checks,d.checks||{});S.food=Object.assign({},S.food,d.food||{});S.acts=Object.assign({},S.acts,d.acts||{});S.waist=Object.assign({},S.waist,d.waist||{});S=fixStore(S);save();Object.keys(Object.assign({},d.weights,d.food,d.acts,d.logs,d.checks)).forEach(k=>{S.meta.upd[k]=Date.now();dbPush(k)});
     renderToday();renderWorkouts();renderChart();renderHist();toast('Backup imported')}catch(e){toast("That file isn't a Recomp backup")}};
   r.readAsText(f);ev.target.value='';
@@ -2743,10 +2750,26 @@ function reward(pts,label,big){if(!F('rewards'))return;
   p.hidden=false;void p.offsetWidth;p.classList.add('on');clearTimeout(reward.t);reward.t=setTimeout(()=>{p.classList.remove('on');setTimeout(()=>{if(!p.classList.contains('on'))p.hidden=true},250)},up?1900:1400);
   haptic(up||big?'success':'light');const lvEl=document.getElementById('rwLv');if(lvEl)lvEl.textContent=`Level ${lv}`}
 
+/* ---------------- keep a safety copy so updates (or a wiped app) never cost your setup ---------------- */
+function nfs(){return window.Capacitor&&typeof Capacitor.isNativePlatform==='function'&&Capacitor.isNativePlatform()&&Capacitor.Plugins?Capacitor.Plugins.Filesystem:null}
+// function properties, not let: save() runs before this part of the script has loaded
+function mirrorSoon(){clearTimeout(mirrorSoon.t);mirrorSoon.t=setTimeout(mirrorNow,3000)}
+async function mirrorNow(){const FS_=nfs();if(!FS_||!S.plan)return;const j=backupJSON();
+  try{await FS_.writeFile({path:'recomp-store.json',directory:'DATA',data:j,encoding:'utf8'})}catch(e){}
+  if(Date.now()-(mirrorNow.d||0)>10*60000){mirrorNow.d=Date.now();try{await FS_.writeFile({path:'Recomp/recomp-latest.json',directory:'DOCUMENTS',data:j,encoding:'utf8',recursive:true})}catch(e){}}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){clearTimeout(mirrorSoon.t);mirrorNow.d=0;mirrorNow()}});
+function restoreAll(d){const x=JSON.parse(JSON.stringify(d));delete x.app;delete x.v;delete x.exported;
+  try{localStorage.setItem(KEY,JSON.stringify(fixStore(x)));sessionStorage.setItem('recomp-toast','Welcome back. Your setup, plan and logs are restored.')}catch(e){}location.reload()}
+async function tryRestore(){const FS_=nfs();if(!FS_)return false;const c=[['recomp-store.json','DATA'],['Recomp/recomp-latest.json','DOCUMENTS']];
+  try{const r=await FS_.readdir({path:'Recomp',directory:'DOCUMENTS'});(r.files||[]).map(f=>f.name||f).filter(n=>/^recomp-backup-/.test(n)).sort().reverse().forEach(n=>c.push([`Recomp/${n}`,'DOCUMENTS']))}catch(e){}
+  let best=null;for(const [path,directory] of c){try{const r=await FS_.readFile({path,directory,encoding:'utf8'});const d=JSON.parse(r.data);
+    if(d&&d.app==='recomp'&&d.plan&&(!best||String(d.exported||'')>String(best.exported||'')))best=d}catch(e){}}
+  if(best){restoreAll(best);return true}return false}
+
 /* ---------------- init ---------------- */
 computeTarget();renderPlanBox();document.getElementById('pEyebrow').textContent=PR.goalWt&&PR.wt?`${PR.wt} → ${PR.goalWt} lb by ${fmtD(END)}`:`${goalText(PR)||'Your plan'} · ${fmtD(START)}–${fmtD(END)}`;renderToday();renderRings();renderCI();renderFR();renderCoach();renderWorkouts();wireLog();paintLog();renderSettings();scheduleNotifs();renderChart();renderHist();renderTargets();renderReport();renderBody();
 renderReady();renderCal();renderFast();renderFastHist();renderTodayLog();widgetPush();widgetAction();try{const m=sessionStorage.getItem('recomp-toast');if(m){sessionStorage.removeItem('recomp-toast');setTimeout(()=>toast(m),400)}}catch(e){}
-if(NEEDS_SETUP)setTimeout(()=>openSetup('new'),300);
+if(NEEDS_SETUP){const go=()=>setTimeout(()=>openSetup('new'),300);if(!HAD_DATA&&nfs())tryRestore().then(ok=>{if(!ok)go()}).catch(go);else go()}
 hcSync(7);
 setTimeout(()=>dailyAdjust(false),600);
 setTimeout(()=>autoBackup(),1500);
