@@ -371,6 +371,14 @@ ul.pts{margin:0;padding-left:18px;display:grid;gap:6px}
 .celc .celk{font-weight:700;font-size:14px;opacity:.9}.celc h3{font-size:26px;margin-top:4px;text-shadow:3px 3px 0 rgba(90,10,25,.22)}.celc p{margin:6px 0 0;font-weight:700;font-size:20px;font-stretch:112%}
 @keyframes pop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
 .retry{margin-top:12px;padding:14px;border-radius:16px;background:var(--card);box-shadow:inset 4px 0 0 var(--main)}.retry p{margin:0 0 10px;font-size:15px}.retry .btn{width:100%}
+.fring{position:relative;width:190px;height:190px;margin:10px auto 0}.fring svg{width:100%;height:100%}#fArc{transition:stroke-dasharray .6s ease}
+.fmid{position:absolute;inset:0;display:grid;place-content:center;text-align:center}.fmid b{font-size:25px;font-weight:800;font-stretch:115%}.fmid small{color:var(--mute);font-size:13px;max-width:130px;margin:0 auto}
+.fst{text-align:center;margin:10px 0 0}.fst b{font-weight:750}.fst .note{display:block;font-size:13px}
+.fpre{margin-top:12px}.cutopts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.cutopts button{padding:0 6px}
+.fwarn{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--card2);font-size:13px}
+.fbars{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:150px;align-items:end}.fb{display:grid;grid-template-rows:1fr auto;height:100%;gap:4px;text-align:center}
+.fb i{align-self:end;display:block;width:100%;min-height:3px;border-radius:8px 8px 4px 4px;background:var(--card2)}.fb i.hit{background:var(--grad)}.fb small{font-size:12px;color:var(--mute);font-weight:600}
+.fgl{position:absolute;left:0;right:0;border-top:2px dashed var(--line)}
 .swatches{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .swatches button{border:0;background:none;padding:0;display:grid;justify-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--mute)}
 .swatches i{width:44px;height:44px;border-radius:14px;display:block;transition:box-shadow .15s ease,transform .15s ease}
@@ -397,6 +405,7 @@ ul.pts{margin:0;padding-left:18px;display:grid;gap:6px}
 <div class="wrap">
 <div class="sec"><div class="card plan-card" id="planCard"></div></div>
 <div class="sec" id="readySec" hidden><div class="card" id="readyBox"></div></div>
+<div class="sec" id="fastSec" hidden><div class="card" id="fastBox"></div></div>
 <div class="sec"><div class="card logc" id="logBox">
 <label for="logIn" class="lt">What did you eat or do?</label>
 <div class="lrow"><textarea id="logIn" rows="2" placeholder="e.g. chipotle bowl and 2 beers, or hiked 3 hours"></textarea>
@@ -465,6 +474,7 @@ ul.pts{margin:0;padding-left:18px;display:grid;gap:6px}
 
 <div class="sec" id="repSec" hidden><h2>Report card</h2><div class="card" id="repBox"></div></div>
 <div class="sec" id="calSec"><h2>Consistency</h2><div class="card" id="calBox"></div></div>
+<div class="sec" id="fhSec" hidden><h2>Fasting</h2><div class="card" id="fhBox"></div></div>
 
 <div class="sec"><h2>Weight</h2>
 <div class="stat3">
@@ -634,7 +644,9 @@ const isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const DK=/^\d{4}-\d{2}-\d{2}$/;
 function fixStore(S){
   if(!isObj(S))S={};
-  ['logs','weights','notes','checks','food','acts','waist','adj','hc','prefs','meta','water'].forEach(f=>{if(!isObj(S[f]))S[f]={}});
+  ['logs','weights','notes','checks','food','acts','waist','adj','hc','prefs','meta','water','fast'].forEach(f=>{if(!isObj(S[f]))S[f]={}});
+  S.fast.log=(Array.isArray(S.fast.log)?S.fast.log:[]).filter(x=>isObj(x)&&+x.start>0&&+x.end>+x.start).map(x=>({start:+x.start,end:+x.end,goal:+x.goal||16}));
+  if(!(isObj(S.fast.now)&&+S.fast.now.start>0&&S.fast.now.start<=Date.now()+6e4))S.fast.now=null;else S.fast.now.goal=+S.fast.now.goal||16;
   ['profile','plan'].forEach(f=>{if(f in S&&!isObj(S[f]))delete S[f]});
   if(!Array.isArray(S.planHist))S.planHist=[];S.planHist=S.planHist.filter(isObj);
   S.events=(Array.isArray(S.events)?S.events:[]).filter(e=>isObj(e)&&DK.test(e.start||'')).map(e=>{e.end=DK.test(e.end||'')&&e.end>=e.start?e.end:e.start;e.name=String(e.name||'Event');e.id=String(e.id||Math.random().toString(36).slice(2));return e});
@@ -855,6 +867,7 @@ function renderToday(){
     :sh?`<h3>${esc(tp.t)} · short version</h3><p>3 supersets, 2 sets each, 45 sec rest. About 25 min, no finisher.${started?` ${exDone} of ${ids.length} done.`:''}</p><button class="btn" type="button" data-start>${started?'Resume':'Start'} Workout ${wo}</button>${started?'':`<button class="btn sec" type="button" data-short="0">Full workout</button>`}`
     :`<h3>${esc(tp.t)}</h3><p>${nsets} sets each${tp.dl?' (deload week)':''}. ${esc(PL.warmup||'5 min easy')} first.${fin?` Then ${HIIT[fin].n.toLowerCase()}.`:''}${started?` ${exDone} of ${ids.length} done.`:''}</p><button class="btn" type="button" data-start>${started?'Resume':'Start'} Workout ${wo}</button>${started||pre?'':`<button class="btn sec" type="button" data-short="1">Short on time</button>`}`;
   else pc.innerHTML=`<h3>${esc(tp.t)}</h3><p>${esc(tp.txt)}</p>`;
+  if(isRefeed(today)&&!NEEDS_SETUP)pc.innerHTML+=`<p class="pcnote"><b>Refeed day:</b> eat around maintenance today, about ${fmtN(kcFor(today))} kcal, mostly carbs and protein. A planned break from the deficit to keep your training strong.</p>`;
   if(wo&&tp.plus){const cd=dayActs(TK).some(isCardioAct);pc.innerHTML+=`<p class="pcnote"><b>${cd?'✓ ':''}Then ${esc(tp.plus.t.toLowerCase())}:</b> ${esc(tp.plus.txt||'')}</p>`}
   const ta_=dayActs(TK);if(ta_.length)pc.innerHTML+=`<p style="margin-top:8px">Logged today: ${esc(ta_.map(a=>`${a.name} ${a.min>=90?Math.round(a.min/60*10)/10+' h':a.min+' min'}`).join(', '))}</p>`;
   if(!post&&!NEEDS_SETUP)pc.innerHTML+=`<button class="btn sec" type="button" data-else>Did something else</button>`;
@@ -889,6 +902,8 @@ function renderToday(){
   sessionProg();
 }
 document.addEventListener('click',e=>{const c=e.target.closest('[data-actpick]');if(!c)return;const ta=document.getElementById('logIn');ta.value=(SESSION.wo?'Instead of the workout today ':'Today ')+(ACT_PH[c.dataset.actpick]||'I ');LOG.elseMode=false;paintLog();ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-cut]');if(!b||b.getAttribute('aria-pressed')==='true')return;
+  const t=applyCut(b.dataset.cut);delete S.prefs.cutNote;save();haptic('medium');try{sessionStorage.setItem('recomp-toast',`${CUT[b.dataset.cut].n} cut: ${fmtN(t.kcal.rest)} rest, ${fmtN(t.kcal.lift)} lifting, ${t.protein} g protein`)}catch(_){}location.reload()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-holday]');if(!b)return;
   S.prefs.holDay=S.prefs.holDay||{};S.prefs.holDay[TK]=b.dataset.holday==='1';
   Object.keys(S.prefs.holDay).forEach(k=>{if(k<key(addDays(today,-60)))delete S.prefs.holDay[k]});
@@ -1269,8 +1284,19 @@ function renderCoach(){
 
 /* ---------------- 1. self-adjusting calorie targets ---------------- */
 function kcFor(d){const p0=dayPlan(d);if(p0.event)return Math.round((PL.kcal.rest+evBurn(p0.event)*0.5)/50)*50;const v=kcBase(d);const a=key(d)===TK&&typeof adjToday==='function'?adjToday():null;return a&&a.kcal?Math.max(PL.kcal.floor,v+a.kcal):v}
-function kcBase(d){const p=dayPlan(d),T=S.prefs.tgt;if(T&&T.base&&!T.learning&&d>=addDays(START,14))return p.wo?T.lift:T.base;return p.kc||1800}
+function kcBase(d){const p=dayPlan(d),T=S.prefs.tgt;if(isRefeed(d))return maintKcal();if(T&&T.base&&!T.learning&&d>=addDays(START,14))return p.wo?T.lift:T.base;return p.kc||1800}
+const curWt=()=>{const k=Object.keys(S.weights).sort().pop();return k?S.weights[k]:PR.wt};
+// a planned day back at maintenance once a week on the Max cut
+function isRefeed(d){return PR.cut==='max'&&F('refeed')&&(d.getDay()+6)%7===(PR.refeedDay??5)&&!dayPlan(d).event&&!holidayOn(key(d))}
+function maintKcal(){const T=S.prefs.tgt;return Math.round(((T&&!T.learning&&T.tdee)||calcTargets(Object.assign({},PR,{wt:curWt()})).tdee)/50)*50}
+// top sets down in 2+ lifts over the last two weeks compared with the two before
+function strengthSlip(){const a=key(addDays(today,-14)),b=key(addDays(today,-28));let down=0,up=0;
+  Object.keys(EX).forEach(id=>{const e=EX[id];const best=(lo,hi)=>{let m=0;Object.keys(S.logs).forEach(k=>{if(k>=lo&&k<hi)(S.logs[k][id]||[]).filter(Boolean).forEach(x=>{m=Math.max(m,score(e,x))})});return m};
+    const r=best(a,TK),o=best(b,a);if(!r||!o)return;if(r<o*0.97)down++;else if(r>o*1.01)up++});return down>=2&&down>up}
+function applyCut(c){PR.cut=c;if(c==='max')PR.cutSince=PR.cutSince&&PR.cut==='max'?PR.cutSince:TK;else delete PR.cutSince;
+  const t=calcTargets(Object.assign({},PR,{wt:curWt()}));PL.rate=t.rate;PL.kcal=t.kcal;PL.protein=t.protein;S.profile=PR;S.plan=PL;if(S.prefs.tgt)S.prefs.tgt.wk=-1;save();return t}
 function computeTarget(){
+  if(PR.cut==='max'&&PR.cutSince&&DAYS(parse(PR.cutSince),today)>=56){applyCut('aggressive');S.prefs.cutNote='8 weeks on Max are up, so the app moved you to Aggressive. Switch back any time.';save()}
   if(today<addDays(START,14))return null;
   const w=weekOf(today),T=S.prefs.tgt||{};if(T.wk===w&&!T.learning)return T;
   const days=[...Array(21)].map((_,i)=>key(addDays(today,-1-i)));
@@ -1284,10 +1310,19 @@ function computeTarget(){
   const tdee=intake-slope*3500;
   const rate=PL.rate!=null?PL.rate:(PR.goal==='lose'?-1.5:PR.goal==='gain'?0.4:-0.3);   // lb per week the plan aims for
   let base=Math.round((tdee+rate*500)/50)*50;base=Math.min(Math.max(base,PL.kcal.floor),Math.round((tdee+600)/50)*50);
-  S.prefs.tgt={wk:w,base,lift:base+(PL.kcal.lift-PL.kcal.rest),aim:rate,tdee:Math.round(tdee),rate:+(-slope*7).toFixed(1),intake:Math.round(intake),prev,learning:false};save();
+  // hard cuts: protect muscle
+  const notes=[];if(PR.cut==='aggressive'||PR.cut==='max'){const wt=WS.length?WS[0][1]:PR.wt||200;
+    if(strengthSlip()){base+=200;notes.push('Your lifts slipped two weeks running, so calories are up 200 this week to protect muscle.')}
+    if(-slope*7>wt*0.02){base+=150;notes.push(`You lost ${(-slope*7).toFixed(1)} lb last week, more than 2% of your weight, so calories are up 150.`)}}
+  S.prefs.tgt={wk:w,base,notes,lift:base+(PL.kcal.lift-PL.kcal.rest),aim:rate,tdee:Math.round(tdee),rate:+(-slope*7).toFixed(1),intake:Math.round(intake),prev,learning:false};save();
   return S.prefs.tgt;
 }
-function renderTargets(){
+function renderTargets(){renderTargets0();const el=document.getElementById('tgtBox');if(!el)return;
+  if(PR.goal==='lose'||PR.goal==='tone'||PR.cut){const c=PR.cut||'standard';
+    el.insertAdjacentHTML('afterbegin',`<div class="ql" style="margin-top:0">How hard to cut</div><div class="opts cutopts">${Object.entries(CUT).map(([k,v])=>`<button type="button" data-cut="${k}" aria-pressed="${c===k}">${v.n}</button>`).join('')}</div>
+<p class="note" style="margin:8px 0 14px"><b>${CUT[c].n}:</b> ${CUT[c].d}${c==='aggressive'||c==='max'?` Protein ${PROT} g a day. Calories never go below ${fmtN(PL.kcal.floor)}. If your lifts slip two weeks running, calories go up 200.`:''}${c==='max'&&PR.cutSince?` Max until ${fmtD(addDays(parse(PR.cutSince),56))}.`:''}</p>`)}
+  const T=S.prefs.tgt,n=[...((T&&T.notes)||[]),...(S.prefs.cutNote?[S.prefs.cutNote]:[])];if(n.length)el.insertAdjacentHTML('beforeend',n.map(x=>`<div class="say2">${esc(x)}</div>`).join(''))}
+function renderTargets0(){
   const el=document.getElementById('tgtBox');if(!el)return;const T=S.prefs.tgt;
   if(!T||today<addDays(START,14)){el.innerHTML=`<p style="margin:0">${fmtN(PL.kcal.rest)} on rest days, ${fmtN(PL.kcal.lift)} on lifting days for now.</p><p class="note" style="margin:6px 0 0">From week 3 the app works out what you really burn from your weigh-ins and food log, and adjusts these every Monday.</p>`;return}
   if(T.learning){el.innerHTML=`<p style="margin:0">${fmtN(T.base)} rest · ${fmtN(T.lift)} lifting</p><p class="note" style="margin:6px 0 0">Still learning: needs ${T.need.w?`${T.need.w} more weigh-ins`:''}${T.need.w&&T.need.f?' and ':''}${T.need.f?`${T.need.f} more days of food logged`:''} in the last 3 weeks.</p>`;return}
@@ -1392,6 +1427,9 @@ function swapOpts(id){const o=origOf(id);const inPlan=new Set(G.steps.map(s=>s.i
 const GOALS={lose:'Lose fat',tone:'Tone up',gain:'Build muscle',strength:'Get stronger',fit:'Feel fitter'};
 function primaryGoal(g){g=g||[];return g.includes('lose')?'lose':g.includes('gain')?'gain':g.includes('tone')?'tone':g.includes('strength')?'strength':g.includes('fit')?'fit':null}
 const goalText=p=>((p.goals&&p.goals.length?p.goals:[p.goal]).filter(Boolean).map(g=>GOALS[g]).join(' + ')||'');
+// how hard to cut: share of body weight to lose per week (standard keeps the goal-based pace)
+const CUT={gentle:{p:.005,n:'Gentle',d:'about 0.5% of your weight a week. Easiest to stick with.'},standard:{p:null,n:'Standard',d:'paced to your goal weight and date.'},
+  aggressive:{p:.01,n:'Aggressive',d:'about 1% of your weight a week. Higher protein, strength checks.'},max:{p:.015,n:'Max',d:'about 1.5% of your weight a week, for 8 weeks at most, with a weekly refeed day.'}};
 function calcTargets(p){
   const kg=p.wt*0.4536,cm=p.ht*2.54,bmr=10*kg+6.25*cm-5*(p.age||35)+(p.sex==='f'?-161:5);
   const act=1.35+0.05*Math.min(6,(p.lift||[]).length+(p.cardio||[]).length*0.6);const tdee=bmr*act;
@@ -1399,11 +1437,12 @@ function calcTargets(p){
   const recomp=p.goal==='lose'&&(p.goals||[]).some(g=>g==='gain'||g==='strength');
   if(p.goal==='lose'){const want=p.goalWt&&p.goalWt<p.wt?(p.wt-p.goalWt)/weeks:p.wt*0.006;rate=-Math.min(Math.max(want,0.5),Math.min(2,p.wt*(recomp?0.006:0.01)))}
   else if(p.goal==='gain')rate=0.4;else if(p.goal==='tone')rate=p.goalWt&&p.goalWt<p.wt?-Math.min(1,(p.wt-p.goalWt)/weeks):-0.4;
-  const floor=Math.max(p.sex==='f'?1200:1500,Math.round(bmr*0.95/50)*50);
+  const cut=(p.goal==='lose'||p.goal==='tone')&&CUT[p.cut]?p.cut:'standard';if(CUT[cut].p)rate=-+(p.wt*CUT[cut].p).toFixed(2);
+  const base=p.sex==='f'?1200:1500;const floor=cut==='max'?base:cut==='aggressive'?Math.max(base,Math.round(bmr*0.8/50)*50):Math.max(base,Math.round(bmr*0.95/50)*50);
   let rest=Math.round((tdee+rate*500-100)/50)*50;rest=Math.max(rest,floor);const lift=rest+(p.goal==='gain'?250:200);
   const pw=p.goal==='lose'||p.goal==='tone'?(p.goalWt||p.wt*0.92):p.wt;
-  const protein=Math.min(220,Math.round(pw*(p.goal==='gain'||p.goal==='strength'||recomp?1.0:0.9)/5)*5);
-  return {bmr:Math.round(bmr),tdee:Math.round(tdee),rate:+rate.toFixed(2),kcal:{rest,lift,floor},protein};
+  const protein=Math.min(cut==='aggressive'||cut==='max'?250:220,Math.round(pw*(cut==='aggressive'||cut==='max'?1.1:p.goal==='gain'||p.goal==='strength'||recomp?1.0:0.9)/5)*5);
+  return {bmr:Math.round(bmr),tdee:Math.round(tdee),rate:+rate.toFixed(2),kcal:{rest,lift,floor},protein,cut};
 }
 const PREF={squat:['x_goblet','a1','x_bbsquat','x_split'],hinge:['b1','x_bbrdl','x_kbdl','x_slrdl','x_kbswing'],glute:['x_hipthrust','x_bbthrust','x_bridge','x_bandwalk','x_kick'],
   push_h:['a2','x_bench','x_dbbench','x_bbfloor','a4','x_kneepu'],push_v:['x_stpress','b2','x_bbpress'],pull_h:['a3','x_dbrow','b4','x_bbrow'],pull_v:['b3','x_pullup','b4','x_dbrow'],grip:['x_carry','x_hang'],
@@ -1583,6 +1622,7 @@ ${smartOn()?'':`<details class="fold" style="margin-top:12px"><summary>Set up by
     b.innerHTML=`<h2>What are you going for?</h2><p class="sub2">Pick as many as you like.</p><div class="opts col">${Object.entries(GOALS).map(([k,v])=>chip('goals',k,v,(p.goals||[]).includes(k))).join('')}</div>
 <label class="ql" for="suGw">Goal weight <span class="note">(optional)</span></label><input class="qi" id="suGw" type="number" inputmode="decimal" step="0.5" value="${p.goalWt||''}" placeholder="lb">
 <div class="ql">How long?</div><div class="opts">${[8,12,16].map(w=>chip('weeks',w,`${w} weeks`,p.weeks===w)).join('')}</div>
+<div class="ql">How hard to cut? <span class="note">(if you're losing weight)</span></div><div class="opts">${Object.entries(CUT).map(([k,v])=>chip('cut',k,v.n,(p.cut||'standard')===k)).join('')}</div><p class="note" style="margin:6px 0 0">${esc(CUT[p.cut||'standard'].n+': '+CUT[p.cut||'standard'].d)}</p>
 <div class="ql">Anything to focus on? <span class="note">(optional)</span></div><div class="opts">${[['glutes','Glutes and legs'],['arms','Arms'],['core','Core'],['back','Back and posture'],['cardio','Cardio fitness']].map(([k,v])=>chip('focus',k,v,p.focus.includes(k))).join('')}</div>${next()}`;
   }else if(st===2){T.textContent='Your week';
     b.innerHTML=`<h2>When can you train?</h2><div class="ql">Lifting days</div><div class="opts days">${DAY.map((d,i)=>chip('lift',i,d,p.lift.includes(i))).join('')}</div>
@@ -1703,6 +1743,7 @@ ${SU.parsed==='local'&&smartOn()?`<div class="retry"><p>${esc(SU.note||'Claude d
 <label class="ql">Goal weight<input class="qi" id="cGw" type="number" inputmode="decimal" value="${p.goalWt||''}" placeholder="optional"></label><label class="ql">Weeks<input class="qi" id="cWk" type="number" inputmode="numeric" value="${p.weeks||12}"></label></div>
 <div class="ql">Body</div><div class="opts">${chip('fig','m','Male',p.fig==='m')}${chip('fig','f','Female',p.fig==='f')}</div>
 <div class="ql">Goals <span class="note">(pick any)</span></div><div class="opts">${Object.entries(GOALS).map(([k,v])=>chip('goals',k,v,(p.goals||[]).includes(k))).join('')}</div>
+<div class="ql">How hard to cut</div><div class="opts">${Object.entries(CUT).map(([k,v])=>chip('cut',k,v.n,(p.cut||'standard')===k)).join('')}</div>
 <div class="ql">Other things you do</div><div class="opts">${ACTS.map(([k,v])=>chip('acts',k,v,(p.acts||[]).includes(k))).join('')}</div>
 <div class="ql">Lifting days</div><div class="opts days">${DAY.map((d,i)=>chip('lift',i,d,p.lift.includes(i))).join('')}</div>
 <div class="ql">Cardio days</div><div class="opts days">${DAY.map((d,i)=>chip('cardio',i,d,p.cardio.includes(i))).join('')}</div>
@@ -1736,6 +1777,7 @@ function localAbout(p){
   const ac=Object.keys(am).filter(k=>am[k].test(aa));if(ac.length)p.acts=ac;
   m=n(/(?:lose|drop|down)\s*(?:about|around|~)?\s*(\d{1,3})\s*(?:lb|lbs|pounds)/,g);if(m&&p.wt)p.goalWt=Math.round(p.wt-+m[1]);else{m=n(/(?:to|get to|reach|goal(?: weight)?(?: of| is)?)\s*(\d{3})\b/,g);if(m)p.goalWt=+m[1]}
   m=n(/(\d{1,2})\s*weeks?/,g)||n(/(\d{1,2})\s*months?/,g);if(m)p.weeks=Math.min(52,Math.max(4,/month/.test(m[0])?Math.round(+m[1]*4.3):+m[1]));
+  if(/as fast as possible|max(imum)? (deficit|cut)|extreme (deficit|cut)/.test(all))p.cut='max';else if(/big deficit|large deficit|aggressive|hard cut|fast(er)? (loss|cut)/.test(all))p.cut='aggressive';else if(/slow and steady|gentle|easy pace/.test(all))p.cut='gentle';
   const f=[];if(/glute|butt|booty|legs?\b|thigh/.test(all))f.push('glutes');if(/\barms?\b|biceps|triceps/.test(all))f.push('arms');if(/\bcore\b|abs\b|belly|stomach/.test(all))f.push('core');if(/posture|back\b/.test(all))f.push('back');if(/cardio|endurance|stamina|run/.test(g))f.push('cardio');if(f.length)p.focus=f;
   const w=(A.week||'').toLowerCase(),D=[/\bmon/,/\btue/,/\bwed/,/\bthu/,/\bfri/,/\bsat/,/\bsun/];
   if(/weekdays/.test(w)){p.lift=[0,2,4]}
@@ -1762,8 +1804,8 @@ ${aboutText()}
 They picked: ${p.fig==='f'?'female':p.fig==='m'?'male':'no'} body type for pictures; gear: ${p.eq.join(', ')||'none'}; tracker: ${p.tracker}.
 Exercise library ids (use these for "avoid" when they name a move they hate or can't do): ${Object.entries(EX).map(([id,e])=>`${id}=${e.n}`).join('; ')}
 Activity ids for "activities": ${ACTS.map(a=>a[0]).join(', ')}. "goals" can hold several of lose, tone, gain, strength, fit (they may want all of them); "goal" is the main one.
-Rules: days are numbers 0=Mon … 6=Sun. Height in inches, weights in lb (convert kg or stone). Goal is one of lose (lose fat), tone (tone up), gain (build muscle), strength (get stronger), fit (feel fitter). weeks = how long the plan should run (default 12; if they name a date, count the weeks from today). Pick lift and cardio days from what they said; if they only give a number of days, spread them out. exp is new, some or experienced. eat is regular, 16:8 or omad. focus can include glutes, arms, core, back, cardio. limits = a short plain summary of injuries, health issues and dislikes in their own terms. startMode is today or monday. note = one short friendly sentence naming anything important you had to guess or that's missing, or "" if nothing.
-Return ONLY JSON: {"name":"","sex":"m|f|null","age":0,"ht":0,"wt":0,"goal":"","goals":[],"activities":[],"goalWt":null,"weeks":12,"focus":[],"lift":[],"cardio":[],"minutes":40,"exp":"some","eat":"regular","limits":"","avoid":[],"startMode":"monday","note":""}`;
+Rules: days are numbers 0=Mon … 6=Sun. Height in inches, weights in lb (convert kg or stone). Goal is one of lose (lose fat), tone (tone up), gain (build muscle), strength (get stronger), fit (feel fitter). weeks = how long the plan should run (default 12; if they name a date, count the weeks from today). Pick lift and cardio days from what they said; if they only give a number of days, spread them out. exp is new, some or experienced. eat is regular, 16:8 or omad. cut is how hard they want to cut if losing weight: standard by default, gentle if they want it easy, aggressive for a big deficit or fast loss, max only if they ask for the most aggressive possible. focus can include glutes, arms, core, back, cardio. limits = a short plain summary of injuries, health issues and dislikes in their own terms. startMode is today or monday. note = one short friendly sentence naming anything important you had to guess or that's missing, or "" if nothing.
+Return ONLY JSON: {"name":"","sex":"m|f|null","age":0,"ht":0,"wt":0,"goal":"","goals":[],"activities":[],"goalWt":null,"weeks":12,"focus":[],"lift":[],"cardio":[],"minutes":40,"exp":"some","eat":"regular","cut":"standard","limits":"","avoid":[],"startMode":"monday","note":""}`;
   const v=await askClaude(prompt,false);if(!v||typeof v!=='object')throw new Error('no answer');
   const num=(x,lo,hi)=>Number.isFinite(+x)&&+x>=lo&&+x<=hi?+x:null;const days=a=>Array.isArray(a)?[...new Set(a.map(Number).filter(d=>d>=0&&d<=6))]:[];
   if(typeof v.name==='string'&&v.name.trim())p.name=v.name.trim().slice(0,30);
@@ -1773,7 +1815,7 @@ Return ONLY JSON: {"name":"","sex":"m|f|null","age":0,"ht":0,"wt":0,"goal":"","g
   if(Array.isArray(v.activities))p.acts=[...new Set(v.activities.filter(a=>ACTS.some(x=>x[0]===a)))];p.weeks=num(v.weeks,4,52)||p.weeks||12;
   if(Array.isArray(v.focus))p.focus=v.focus.filter(x=>['glutes','arms','core','back','cardio'].includes(x));
   const L=days(v.lift);if(L.length>=1)p.lift=L;p.cardio=days(v.cardio);
-  p.minutes=num(v.minutes,15,120)||p.minutes;if(['new','some','experienced'].includes(v.exp))p.exp=v.exp;if(['regular','16:8','omad'].includes(v.eat))p.eat=v.eat;
+  p.minutes=num(v.minutes,15,120)||p.minutes;if(['new','some','experienced'].includes(v.exp))p.exp=v.exp;if(['regular','16:8','omad'].includes(v.eat))p.eat=v.eat;if(CUT[v.cut])p.cut=v.cut;
   if(typeof v.limits==='string')p.limits=v.limits.slice(0,400);if(Array.isArray(v.avoid))p.avoid=[...new Set([...(p.avoid||[]),...v.avoid.filter(id=>EX[id])])];
   if(v.startMode==='today'||v.startMode==='monday')p.startMode=DOW===0?'today':v.startMode;
   p.start=p.startMode==='today'?TK:key(addDays(today,(7-DOW)%7||7));
@@ -2033,8 +2075,9 @@ const FEAT=[['voice','Voice coach','Talks you through sets and rest out loud.',f
   ['barbell','Barbell helper','Warm-up sets and plates per side on rack lifts.',true],['smartRem','Smarter reminders','A "short on time?" nudge on lifting days you haven’t started.',true],['aiReport','Coach’s note on the report card','Claude writes a few lines on your week.',true],
   ['streaks','Streaks and records','Personal records and streaks on Today.',true],['backup','Weekly backups','A backup file every week so a new phone doesn’t lose anything.',true],
   ['haptics','Haptics','A small buzz when you log a set or rest ends (Android).',true],['restAlert','Rest alerts with the screen off','A buzz and a countdown notification while you rest, even with the phone locked (Android).',true],
-  ['celebrate','Record celebrations','Confetti when you beat a record.',true],['water','Water','A water ring on Today: one tap per 16 oz bottle.',true],['readiness','Readiness score','From your tracker’s sleep and resting heart rate. Hidden without a tracker.',true]];
-function F(k){const f=(S.prefs||{}).feat||{};return f[k]!==undefined?!!f[k]:!!(FEAT.find(x=>x[0]===k)||[])[3]}
+  ['celebrate','Record celebrations','Confetti when you beat a record.',true],['water','Water','A water ring on Today: one tap per 16 oz bottle.',true],['readiness','Readiness score','From your tracker’s sleep and resting heart rate. Hidden without a tracker.',true],
+  ['refeed','Refeed day on the Max cut','One day a week at maintenance calories (Saturday) while on Max.',true],['fasting','Fasting timer','A fasting timer on Today with 13 h to 48 h fasts, stages and history.',null]];
+function F(k){const f=(S.prefs||{}).feat||{};if(f[k]!==undefined)return !!f[k];if(k==='fasting')return !!(PR.eat&&PR.eat!=='regular');return !!(FEAT.find(x=>x[0]===k)||[])[3]}
 /* voice */
 const TTS=NATIVE&&Capacitor.Plugins?Capacitor.Plugins.TextToSpeech:null;
 function speak(t){if(!F('voice')||!t)return;t=String(t).replace(/×/g,' by ').replace(/–/g,' to ').replace(/\blb\b/g,'pounds');
@@ -2201,7 +2244,7 @@ function renderFR(){
     rows.push(`<tr><td>${DAY[(parse(k).getDay()+6)%7]} ${fmtD(parse(k))}</td><td>${f.n?'≈ '+fmtN(f.kcal):'–'}</td><td>${f.n?fmtN(f.p)+' g':'–'}</td><td>${esc(act||'–')}${c&&c.energy?` · ${c.energy}/5`:''}</td></tr>`)}
   tb.innerHTML=rows.join('')||`<tr><td colspan="4" class="note">Tell the log box on the Today tab what you ate and did, and it shows up here.</td></tr>`;
 }
-function renderEverything(){computeTarget();renderPlanBox();renderToday();renderRings();renderTargets();renderReport();renderBody();renderCI();renderCoach();renderFR();renderChart();renderHist();paintLog();renderReady();renderCal();widgetPush()}
+function renderEverything(){computeTarget();renderPlanBox();renderToday();renderRings();renderTargets();renderReport();renderBody();renderCI();renderCoach();renderFR();renderChart();renderHist();paintLog();renderReady();renderCal();renderFast();renderFastHist();widgetPush()}
 
 /* ---------------- workouts tab ---------------- */
 let woSel=(tp.wo&&today>=START)?tp.wo:'A';
@@ -2604,13 +2647,73 @@ function widgetPush(){if(!WG)return;clearTimeout(wgT);wgT=setTimeout(()=>{try{
   const sub=NEEDS_SETUP?'Open Recomp to build your workouts.':tp.wo?(done?'Nice work. Log your food tonight.':`${setsFor(tp.w)} sets each${tp.plus?`, then ${tp.plus.t.toLowerCase()}`:''}. Tap Start when you're ready.`):(tp.txt||'Hit your steps and protein.');
   const pct=(a,b)=>Math.round(Math.min(1,b?a/b:0)*100);
   const stats=NEEDS_SETUP||today<START||today>END?[]:[{l:'Lifts',v:`${Math.min(s.lifts,s.planned)}/${s.planned}`,p:pct(s.lifts,s.planned)},{l:'Protein',v:`${s.prot}/7`,p:pct(s.prot,7)},F('water')?{l:'Water',v:`${S.water[TK]||0}/${waterGoal()}`,p:pct(S.water[TK]||0,waterGoal())}:{l:'Weigh-ins',v:`${s.wts}/7`,p:pct(s.wts,7)}];
-  WG.update({data:JSON.stringify({date:TK,week:NEEDS_SETUP?'Recomp':`Week ${WK} of ${WEEKS}${PR.name?' · '+PR.name:''}`,title,sub,canStart:!!(tp.wo&&!done&&!NEEDS_SETUP),theme:S.prefs.theme||'',stats})}).catch(()=>{})}catch(e){}},400)}
-async function widgetAction(){if(!WG)return;try{const r=await WG.takeAction();if(r&&r.go==='start'){show('today');setTimeout(()=>{const b=document.querySelector('[data-start]');if(b)b.click()},350)}else if(r&&r.go==='today')show('today')}catch(e){}}
+  const fn=S.fast&&S.fast.now;const sub2=fn?`Fasting ${hm(Date.now()-fn.start)} of ${fn.goal} h. `+sub:sub;
+  WG.update({data:JSON.stringify({date:TK,week:NEEDS_SETUP?'Recomp':`Week ${WK} of ${WEEKS}${PR.name?' · '+PR.name:''}`,title,sub:sub2,canStart:!!(tp.wo&&!done&&!NEEDS_SETUP),theme:S.prefs.theme||'',stats,streak:wStreak(),fast:wFast()})}).catch(()=>{})}catch(e){}},400)}
+function wStreak(){let sk={lw:0,pd:0,prs:0};try{if(!NEEDS_SETUP&&today>=START)sk=streaks()||sk}catch(e){}const L=(S.fast&&S.fast.log)||[];let fg=0;for(let i=L.length-1;i>=0;i--){if(L[i].end-L[i].start>=L[i].goal*36e5)fg++;else break}
+  return{lw:sk.lw||0,pd:sk.pd||0,prs:sk.prs||0,fg,fasting:F('fasting')}}
+function wFast(){const f=S.fast||{},L=f.log||[],last=L[L.length-1];return f.now?{active:true,start:f.now.start,goal:f.now.goal}:{active:false,goal:fastGoalDefault(),lastEnd:last?last.end:0}}
+async function widgetAction(){if(!WG)return;try{const r=await WG.takeAction();if(r&&(r.go==='faststart'||r.go==='fastend'||r.go==='fast')){show('today');if(!F('fasting')){S.prefs.feat=S.prefs.feat||{};S.prefs.feat.fasting=true;save()}if(r.go==='faststart'&&!S.fast.now)fastStart();else if(r.go==='fastend'&&S.fast.now)fastEnd();else renderFast();setTimeout(()=>{const x=document.getElementById('fastSec');if(x)x.scrollIntoView({behavior:'smooth',block:'start'})},300)}
+  else if(r&&r.go==='start'){show('today');setTimeout(()=>{const b=document.querySelector('[data-start]');if(b)b.click()},350)}else if(r&&r.go==='today')show('today')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')widgetAction();else widgetPush()});
+
+/* ---------------- fasting (Zero-style timer) ---------------- */
+const FPRE=[[13,'13 h','Overnight'],[16,'16:8','Most popular'],[18,'18:6',''],[20,'20:4',''],[23,'OMAD','One meal a day'],[36,'36 h','Extended'],[48,'48 h','Extended']];
+// rough markers, they vary a lot from person to person
+const FSTAGE=[[0,'Digesting','Your body is still using your last meal.'],[4,'Settling','Blood sugar and insulin come down.'],[12,'Fat burning','Most people are running mostly on stored fat by now.'],[18,'Ketosis building','Ketones keep climbing. Hunger often eases.'],[24,'Deep fast','Long-fast territory. Water and electrolytes matter.']];
+const fastGoalDefault=()=>S.prefs.fastGoal||(PR.eat==='omad'?23:PR.eat==='16:8'?16:16);
+const hm=ms=>{const m=Math.max(0,Math.floor(ms/60000));return `${Math.floor(m/60)}h ${pad(m%60)}m`};
+const hms=ms=>{const s_=Math.max(0,Math.floor(ms/1000));return `${Math.floor(s_/3600)}:${pad(Math.floor(s_%3600/60))}:${pad(s_%60)}`};
+const tclock=ms=>new Date(ms).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+function fastNotify(){if(!LN)return;LN.cancel({notifications:[{id:6000}]}).catch(()=>{});const f=S.fast.now;if(!f)return;const at=new Date(f.start+f.goal*3600000);if(at<=new Date())return;
+  LN.schedule({notifications:[{id:6000,title:`${f.goal}-hour fast done`,body:'Nice work. End your fast in Recomp when you eat.',schedule:{at,allowWhileIdle:true}}]}).catch(()=>{})}
+function fastStart(at){S.fast.now={start:at||Date.now(),goal:fastGoalDefault()};touch(TK);haptic('medium');fastNotify();renderFast();widgetPush()}
+function fastEnd(){const f=S.fast.now;if(!f)return;const end=Date.now(),dur=end-f.start;S.fast.now=null;
+  if(dur>=30*60000){S.fast.log.push({start:f.start,end,goal:f.goal});S.fast.log=S.fast.log.slice(-300)}
+  touch(TK);fastNotify();const hit=dur>=f.goal*3600000;haptic(hit?'success':'light');
+  toast(dur<30*60000?'Fast cancelled':hit?`Goal reached: ${hm(dur)} fast saved`:`Fast saved: ${hm(dur)} of ${f.goal} h`,dur>=30*60000?()=>{S.fast.log.pop();S.fast.now=f;touch(TK);fastNotify();renderFast();renderFastHist()}:null);
+  renderFast();renderFastHist();widgetPush()}
+function fastStage(h){let s_=FSTAGE[0];FSTAGE.forEach(x=>{if(h>=x[0])s_=x});return s_}
+function renderFast(){const sec=document.getElementById('fastSec');if(!sec)return;if(!F('fasting')||NEEDS_SETUP){sec.hidden=true;return}sec.hidden=false;
+  const el=document.getElementById('fastBox'),f=S.fast.now,goal=f?f.goal:fastGoalDefault(),last=S.fast.log[S.fast.log.length-1];
+  const chips=`<div class="opts fpre">${FPRE.map(([h,l])=>`<button type="button" data-fgoal="${h}" aria-pressed="${goal===h}">${l}</button>`).join('')}</div>`;
+  const long=goal>=24?`<p class="note fwarn">Long fasts: drink plenty of water and get salt, potassium and magnesium. Skip them if you're pregnant, diabetic on medication or have had an eating disorder, and stop if you feel faint or dizzy.</p>`:'';
+  if(f){const C=2*Math.PI*52;
+    el.innerHTML=`<div class="who">Fasting</div><div class="fring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="10"/><circle id="fArc" cx="60" cy="60" r="52" fill="none" stroke="url(#gRing)" stroke-width="10" stroke-linecap="round" stroke-dasharray="0 ${C.toFixed(1)}" transform="rotate(-90 60 60)"/></svg>
+<div class="fmid"><b id="fEl" class="num">0:00:00</b><small id="fOf">of ${goal} hours</small></div></div>
+<p class="fst"><b id="fStage"></b> <span id="fStageD" class="note"></span></p>
+<p class="note" style="text-align:center;margin:4px 0 12px">Started ${tclock(f.start)}${new Date(f.start).toDateString()!==new Date().toDateString()?` ${DAY[(new Date(f.start).getDay()+6)%7]}`:''} · goal at ${tclock(f.start+goal*3600000)}${new Date(f.start+goal*3600000).toDateString()!==new Date().toDateString()?` ${DAY[(new Date(f.start+goal*3600000).getDay()+6)%7]}`:''}</p>
+${chips}<div class="acts"><button class="btn" type="button" data-fast="end" style="flex:1">End fast</button><button class="btn ghost" type="button" data-fast="edit">Edit start</button></div>
+<div id="fEdit" hidden><label class="ql">Started at</label><input class="qi" type="datetime-local" id="fEditIn"><div class="acts"><button class="btn tint" type="button" data-fast="editsave">Save start time</button></div></div>${long}`;
+    const tick=()=>{const e=Date.now()-f.start,h=e/3600000,el2=document.getElementById('fEl');if(!el2){clearInterval(renderFast.iv);return}
+      el2.textContent=hms(e);const a=document.getElementById('fArc');if(a)a.setAttribute('stroke-dasharray',`${(C*Math.min(1,h/goal)).toFixed(1)} ${C.toFixed(1)}`);
+      const st=fastStage(h);document.getElementById('fStage').textContent=h>=goal?`Goal reached · ${st[1]}`:st[1];document.getElementById('fStageD').textContent=st[2];
+      document.getElementById('fOf').textContent=h>=goal?`${goal} h goal done`:`of ${goal} hours · ${hm(f.start+goal*3600000-Date.now())} to go`};
+    clearInterval(renderFast.iv);tick();renderFast.iv=setInterval(tick,1000)}
+  else{clearInterval(renderFast.iv);const since=last?Date.now()-last.end:null;
+    el.innerHTML=`<div class="who">Fasting</div>
+<p style="margin:4px 0 0">${last?`Eating window open for <b>${hm(since)}</b>. Last fast: ${hm(last.end-last.start)}${last.end-last.start>=last.goal*3600000?' ✓':''}.`:'Pick a fast and start the timer when you finish eating.'}</p>
+${chips}<div class="acts"><button class="btn" type="button" data-fast="start" style="flex:1">Start ${goal===23?'OMAD':goal+'-hour'} fast</button><button class="btn ghost" type="button" data-fast="earlier">Started earlier</button></div>
+<div id="fEdit" hidden><label class="ql">Stopped eating at</label><input class="qi" type="datetime-local" id="fEditIn"><div class="acts"><button class="btn tint" type="button" data-fast="startat">Start from then</button></div></div>${long}`}}
+const dtl=ms=>{const d=new Date(ms);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`};
+document.addEventListener('click',e=>{const g=e.target.closest('[data-fgoal]');if(g){S.prefs.fastGoal=+g.dataset.fgoal;if(S.fast.now){S.fast.now.goal=+g.dataset.fgoal;fastNotify()}save();haptic('light');renderFast();return}
+  const b=e.target.closest('[data-fast]');if(!b)return;const a=b.dataset.fast;
+  if(a==='start')fastStart();else if(a==='end')fastEnd();
+  else if(a==='edit'||a==='earlier'){const x=document.getElementById('fEdit');x.hidden=!x.hidden;const i=document.getElementById('fEditIn');i.max=dtl(Date.now());i.value=dtl(S.fast.now?S.fast.now.start:Date.now()-2*3600000)}
+  else if(a==='editsave'||a==='startat'){const v=new Date(document.getElementById('fEditIn').value).getTime();
+    if(!v||v>Date.now()||Date.now()-v>96*3600000){toast('Pick a time in the last 4 days');return}
+    if(a==='startat')fastStart(v);else{S.fast.now.start=v;touch(TK);fastNotify();renderFast();toast('Start time updated')}}});
+function renderFastHist(){const sec=document.getElementById('fhSec');if(!sec)return;const L=S.fast.log;if(!F('fasting')||!L.length){sec.hidden=true;return}sec.hidden=false;
+  const days=[...Array(7)].map((_,i)=>key(addDays(today,i-6)));const byDay={};L.forEach(x=>{const k=key(new Date(x.end));byDay[k]=Math.max(byDay[k]||0,(x.end-x.start)/3600000)});
+  const mx=Math.max(24,...days.map(k=>byDay[k]||0)),gl=fastGoalDefault();
+  const recent=L.filter(x=>x.end>Date.now()-30*864e5);const avg=recent.length?recent.reduce((a,x)=>a+(x.end-x.start),0)/recent.length:0;const longest=L.reduce((m,x)=>Math.max(m,x.end-x.start),0);
+  let streak=0;for(let i=L.length-1;i>=0;i--){if(L[i].end-L[i].start>=L[i].goal*3600000)streak++;else break}
+  document.getElementById('fhBox').innerHTML=`<div class="fbars">${days.map(k=>{const h=byDay[k]||0;return `<div class="fb"><i style="height:${Math.round(h/mx*100)}%" class="${h>=gl?'hit':''}"></i><small>${DAY[(parse(k).getDay()+6)%7][0]}</small></div>`}).join('')}<span class="fgl" style="bottom:${Math.round(20+gl/mx*130)}px"></span></div>
+<div class="tiles" style="margin-top:12px"><div class="tile"><small>30-day avg</small><b>${avg?(avg/36e5).toFixed(1)+' h':'–'}</b></div><div class="tile"><small>Longest</small><b>${(longest/36e5).toFixed(1)} h</b></div><div class="tile"><small>Goal streak</small><b>${streak}</b></div></div>
+<p class="note" style="margin:10px 0 0">Fasting is a timing tool: your calorie and protein targets stay the same, so on fasting days get your protein in the eating window.</p>`}
 
 /* ---------------- init ---------------- */
 computeTarget();renderPlanBox();document.getElementById('pEyebrow').textContent=PR.goalWt&&PR.wt?`${PR.wt} → ${PR.goalWt} lb by ${fmtD(END)}`:`${goalText(PR)||'Your plan'} · ${fmtD(START)}–${fmtD(END)}`;renderToday();renderRings();renderCI();renderFR();renderCoach();renderWorkouts();wireLog();paintLog();renderSettings();scheduleNotifs();renderChart();renderHist();renderTargets();renderReport();renderBody();
-renderReady();renderCal();renderTodayLog();widgetPush();widgetAction();
+renderReady();renderCal();renderFast();renderFastHist();renderTodayLog();widgetPush();widgetAction();try{const m=sessionStorage.getItem('recomp-toast');if(m){sessionStorage.removeItem('recomp-toast');setTimeout(()=>toast(m),400)}}catch(e){}
 if(NEEDS_SETUP)setTimeout(()=>openSetup('new'),300);
 hcSync(7);
 setTimeout(()=>dailyAdjust(false),600);

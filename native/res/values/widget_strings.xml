@@ -1,2 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources><string name="widget_desc">Today\'s workout and your week at a glance</string></resources>
+<resources>
+    <string name="widget_desc">Today\'s workout and your week at a glance</string>
+    <string name="streak_desc">Your lifting, protein and fasting streaks</string>
+    <string name="fast_desc">Your fasting timer, with start and end</string>
+</resources>

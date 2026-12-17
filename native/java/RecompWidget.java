@@ -22,11 +22,7 @@ public class RecompWidget extends AppWidgetProvider {
         for (int id : ids) m.updateAppWidget(id, build(c));
     }
 
-    static void refresh(Context c) {
-        AppWidgetManager m = AppWidgetManager.getInstance(c);
-        int[] ids = m.getAppWidgetIds(new ComponentName(c, RecompWidget.class));
-        for (int id : ids) m.updateAppWidget(id, build(c));
-    }
+    static void refresh(Context c) { WidgetData.refreshAll(c); }
 
     private static PendingIntent open(Context c, String go, int code) {
         Intent i = new Intent(c, MainActivity.class);
