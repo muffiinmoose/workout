@@ -5,11 +5,19 @@ import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
+import android.os.Bundle;
+import android.util.SizeF;
+import android.widget.RemoteViews;
 import org.json.JSONObject;
+import java.util.HashMap;
+import java.util.Map;
 
-/** Shared bits for the three home screen widgets. */
+/** Shared bits for the three home screen widgets. Each widget has a full and a compact layout. */
 final class WidgetData {
     private WidgetData() {}
+
+    interface Builder { RemoteViews build(Context c, boolean small); }
 
     static JSONObject read(Context c) {
         String json = c.getSharedPreferences("recomp_widget", Context.MODE_PRIVATE).getString("data", null);
@@ -34,10 +42,23 @@ final class WidgetData {
         return PendingIntent.getActivity(c, code, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
+    /** Android 12+ picks the layout that fits the widget's size by itself; older versions go by the size the launcher reports. */
+    static RemoteViews views(Context c, AppWidgetManager m, int id, Builder b, float fullW, float fullH) {
+        if (Build.VERSION.SDK_INT >= 31) {
+            Map<SizeF, RemoteViews> map = new HashMap<>();
+            map.put(new SizeF(1f, 1f), b.build(c, true));
+            map.put(new SizeF(fullW, fullH), b.build(c, false));
+            return new RemoteViews(map);
+        }
+        Bundle o = m.getAppWidgetOptions(id);
+        int w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, (int) fullW), h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, (int) fullH);
+        return b.build(c, w < fullW || h < fullH);
+    }
+
     static void refreshAll(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
-        for (int id : m.getAppWidgetIds(new ComponentName(c, RecompWidget.class))) m.updateAppWidget(id, RecompWidget.build(c));
-        for (int id : m.getAppWidgetIds(new ComponentName(c, StreakWidget.class))) m.updateAppWidget(id, StreakWidget.build(c));
-        for (int id : m.getAppWidgetIds(new ComponentName(c, FastWidget.class))) m.updateAppWidget(id, FastWidget.build(c));
+        for (int id : m.getAppWidgetIds(new ComponentName(c, RecompWidget.class))) m.updateAppWidget(id, RecompWidget.views(c, m, id));
+        for (int id : m.getAppWidgetIds(new ComponentName(c, StreakWidget.class))) m.updateAppWidget(id, StreakWidget.views(c, m, id));
+        for (int id : m.getAppWidgetIds(new ComponentName(c, FastWidget.class))) m.updateAppWidget(id, FastWidget.views(c, m, id));
     }
 }
