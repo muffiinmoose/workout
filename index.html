@@ -12,9 +12,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Recomp">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/oswald.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* fonts ship with the app, so it looks the same offline (SIL Open Font License, see fonts/) */
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter.woff2) format('woff2')}
+@font-face{font-family:Oswald;font-style:normal;font-weight:200 700;font-display:swap;src:url(fonts/oswald.woff2) format('woff2')}
 :root{color-scheme:light dark;--bg:light-dark(#f2f2ef,#101214);--card:light-dark(#ffffff,#1b1e22);--card2:light-dark(#f6f6f3,#22262b);--ink:light-dark(#16181b,#eceee9);--mute:light-dark(#5d6268,#a3a8ad);--line:light-dark(#dcdcd6,#2c3035);--bar:#16181b;--accent:#e8552f;--main:#d9453a;--sec:#f0a03c;--good:#2f9e63;--stage:#e6e9ee}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -134,7 +137,8 @@ button{cursor:pointer}
 .tips li.warn{border-left-color:var(--sec)}
 .tips li.bad{border-left-color:var(--main)}
 .cisum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
-.ci .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.ci .acts{margin-top:16px}
 .ci .acts .btn{flex:1}
 .mini{width:100%;border-collapse:collapse;font-size:14px}
 .mini td,.mini th{padding:7px 6px;border-top:1px solid var(--line);text-align:left}
@@ -152,7 +156,7 @@ button{cursor:pointer}
 .micb[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
 .lnkb{background:none;border:0;color:var(--accent);font-weight:600;padding:0;min-height:0}
 .rgs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px;text-align:center}
-.rg svg{width:64px;height:64px;display:block;margin:0 auto}.rg b{display:block;font-size:17px;margin-top:2px}.rg small{display:block;color:var(--mute);font-size:12px}
+.rg svg{width:64px;height:64px;display:block;margin:0 auto}.rg b{display:block;font-size:17px;margin-top:2px}.rg small{display:block;color:var(--mute);font-size:12px}.rg .plus{font-size:12px;color:var(--good);margin-left:3px}
 .recent{display:flex;gap:6px;overflow-x:auto;margin-top:8px;scrollbar-width:none}.recent:empty{display:none}
 .recent button{flex:0 0 auto;max-width:210px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid var(--line);background:var(--card2);color:var(--ink);border-radius:999px;padding:7px 12px;font:500 13px Inter,sans-serif;min-height:36px}
 .lday{border:1px dashed var(--line);background:none;color:inherit;font:inherit;font-weight:700;border-radius:6px;padding:0 6px;min-height:28px}
@@ -161,7 +165,12 @@ button{cursor:pointer}
 ul.rep{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}ul.rep li{display:flex;justify-content:space-between;gap:10px;padding:9px 11px;border-radius:10px;background:var(--card2);border-left:4px solid var(--good);font-size:14px}ul.rep li.warn{border-color:var(--sec)}ul.rep li.bad{border-color:var(--main)}ul.rep li b{text-align:right;font-weight:600}
 .alts{display:grid;gap:8px;margin-top:10px}.alts button{text-align:left;border:1px solid var(--line);background:var(--card2);color:var(--ink);border-radius:12px;padding:12px;font:15px Inter,sans-serif}.alts button b{display:block;font-size:16px}.alts button span{color:var(--mute);font-size:13px}
 .nocue{padding:16px;border-radius:14px;background:var(--card2);font-size:15px;line-height:1.45;margin-bottom:10px}
-.plan-card .btn{margin:10px 8px 0 0!important}
+.plan-card .btn{margin:0!important}
+.plan-card .pcb{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.plan-card .pcb .btn{flex:1 1 auto;white-space:nowrap;padding:0 14px}
+.plan-card .pcb .btn:not(.sec){flex-basis:100%}
+.plan-card .btn.sec{background:rgba(255,255,255,.2);color:#fff}
+.plan-card .pcnote{margin-top:12px;font-size:14px;opacity:.9}
 .go .ql,.ql{display:block;font-size:14px;font-weight:600;margin:16px 0 6px}
 .qi{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px;font:16px Inter,sans-serif;color:var(--ink)}
 textarea.qi{padding:10px 12px;min-height:70px;resize:vertical}
@@ -172,7 +181,8 @@ textarea.qi{padding:10px 12px;min-height:70px;resize:vertical}
 .opts.col{flex-direction:column}.opts.col button{border-radius:12px;min-height:46px;text-align:left;justify-content:flex-start}
 .opts.days button{min-width:46px}
 .eqs{display:grid;gap:6px;margin-top:8px}.eqr{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:15px}
-.eqr input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}.eqr small{color:var(--mute)}
+input[type=checkbox]{flex:none;width:22px;height:22px;margin:0;accent-color:var(--accent)}
+.eqr>span{flex:1 1 auto}.eqr>small{flex:none;white-space:nowrap;margin-left:auto!important;padding-left:8px}.eqr small{color:var(--mute)}
 .pv{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.pv h3{font-size:17px}.pv ol{margin:6px 0 0 20px;padding:0;font-size:15px}
 .go .week{margin-top:8px}
 .say2{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--card2);border-left:4px solid var(--accent);font-size:15px}
@@ -186,9 +196,10 @@ textarea.qi{padding:10px 12px;min-height:70px;resize:vertical}
 .le .fr input{width:100%;min-height:38px;border:1px solid var(--line);border-radius:8px;background:var(--card2);padding:0 8px;text-align:right;font:500 16px Oswald,sans-serif}
 /* coach */
 .coach{border-left:5px solid var(--accent);display:grid;gap:6px}
-.coach .who{font:600 12px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.who,.coach .who{font:600 12px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
 .coach p{margin:0;font-size:15px}
-.wtin{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.wtin{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}
+.wtin>span{align-self:center}
 .wtin input{width:100%;min-height:50px;border:1px solid var(--line);border-radius:10px;background:var(--card2);padding:0 12px;font:500 22px Oswald,sans-serif}
 .wtin span{color:var(--mute);font-size:14px}
 .chipsel{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -207,7 +218,7 @@ textarea.qi{padding:10px 12px;min-height:70px;resize:vertical}
 .go .sub2{text-align:center;color:var(--mute);font-size:15px;margin:4px 0 0}
 .go .say{margin:10px auto 0;max-width:420px;text-align:center;font-size:15px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
 .go .step{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:8px;align-items:center;max-width:360px;width:100%;margin:12px auto 0}
-.go .step button{min-height:56px;border-radius:14px;border:1px solid var(--line);background:var(--card);font:500 28px Oswald,sans-serif}
+.go .step button{min-height:56px;border-radius:14px;border:1px solid var(--line);background:var(--card);font:400 28px Inter,sans-serif}
 .go .step .v{text-align:center;font:500 40px Oswald,sans-serif;line-height:1}
 .go .step .v small{display:block;font:500 13px Inter,sans-serif;color:var(--mute)}
 .go .cta{margin-top:auto;padding-top:14px;display:grid;gap:8px}
@@ -297,7 +308,7 @@ ul.pts{margin:0;padding-left:18px;display:grid;gap:6px}
 <div class="wrap">
 <div class="sec"><div class="card logc" id="logBox">
 <label for="logIn" class="lt">Tell your coach what you ate or did</label>
-<div class="lrow"><textarea id="logIn" rows="2" placeholder="e.g. snowboarded 3 hours yesterday, or chipotle bowl and 2 beers for dinner"></textarea>
+<div class="lrow"><textarea id="logIn" rows="2" placeholder="e.g. chipotle bowl and 2 beers, or hiked 3 hours"></textarea>
 <div class="lbtns"><button type="button" class="micb" id="logMic" hidden aria-label="Speak" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><label class="micb" id="logCam" hidden aria-label="Log a photo of your meal"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><input type="file" accept="image/*" capture="environment" id="logPhoto" hidden></label><button type="button" class="btn" id="logGo" aria-label="Log it">Log</button></div></div>
 <div class="recent" id="recent"></div>
 <div id="logOut"></div></div></div>
@@ -380,7 +391,7 @@ ul.pts{margin:0;padding-left:18px;display:grid;gap:6px}
 <div class="sec"><h2>Body</h2><div class="card" id="bodyBox"></div></div>
 
 <div class="sec"><h2>Food and recovery</h2>
-<div class="card" style="padding:6px 12px"><table class="mini" id="frTable"><thead><tr><th>Day</th><th>Calories</th><th>Protein</th><th>Energy</th></tr></thead><tbody></tbody></table></div>
+<div class="card" style="padding:6px 12px"><table class="mini" id="frTable"><thead><tr><th>Day</th><th>Calories</th><th>Protein</th><th>Did</th></tr></thead><tbody></tbody></table></div>
 <p class="note" style="margin:6px 2px 0">Calories are ballpark estimates from what you typed.</p></div>
 
 <div class="sec"><h2>Monday check-in</h2>
@@ -405,7 +416,7 @@ ul.pts{margin:0;padding-left:18px;display:grid;gap:6px}
 
 <div class="sec"><h2>Backup</h2>
 <div class="card"><p class="note" style="margin:0 0 10px">Everything is saved on this phone only. Export a backup file now and then, and import it if you switch phones or clear your browser.</p>
-<div class="row"><button class="btn dark" type="button" id="bExport">Export backup</button><label class="btn ghost" for="bImport">Import backup</label><input type="file" id="bImport" accept="application/json,.json" hidden></div></div></div>
+<div class="row"><button class="btn" type="button" id="bExport">Export backup</button><label class="btn ghost" for="bImport">Import backup</label><input type="file" id="bImport" accept="application/json,.json" hidden></div></div></div>
 <p class="cred">Plan by Claude. Data never leaves this device unless you export or share it.</p>
 </div>
 </section>
@@ -562,8 +573,11 @@ function holDates(y){const th=nthDow(y,10,4,4);return {newyear:new Date(y,0,1),m
   labor:nthDow(y,8,1,1),columbus:nthDow(y,9,1,2),veterans:new Date(y,10,11),thanks:th,blackfri:addDays(th,1),xmaseve:new Date(y,11,24),xmas:new Date(y,11,25),nye:new Date(y,11,31)}}
 function holOn(id){const p=(S.prefs||{}).hol;return p&&p[id]!==undefined?!!p[id]:!!(HOL.find(h=>h[0]===id)||[])[2]}
 const HOLC={};
+function holidayName(k){const H=holDates(parse(k).getFullYear());const h=HOL.find(([id])=>key(H[id])===k);return h?h[1]:null}
+// a day's own choice (made on the Today tab) beats the Settings tick
 function holidayOn(k){if(HOLC[k]!==undefined)return HOLC[k];const d=parse(k);const H=holDates(d.getFullYear());let r=null;
-  for(const [id,nm] of HOL){if(holOn(id)&&key(H[id])===k){r=nm;break}}HOLC[k]=r;return r}
+  const ov=((S.prefs||{}).holDay||{})[k];
+  for(const [id,nm] of HOL){if(key(H[id])===k&&(ov!==undefined?ov:holOn(id))){r=nm;break}}HOLC[k]=r;return r}
 function holClear(){Object.keys(HOLC).forEach(k=>delete HOLC[k])}
 
 const listJoin=a=>a.length<=1?a.join(''):a.length===2?a.join(' and '):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
@@ -740,20 +754,26 @@ function renderToday(){
   else if(pre)pc.innerHTML=`<h3>Starts ${DAYL[(START.getDay()+6)%7]}</h3><p>Week 1 opens with Workout A. You can try the walkthrough now; anything you log counts as practice.</p><button class="btn" type="button" data-start>Try Workout A</button>`;
   else if(post)pc.innerHTML=`<h3>${WEEKS} weeks done</h3><p>Weigh in, then redo setup on the Progress tab and Claude builds your next phase.</p><button class="btn" type="button" data-go="progress">Next phase</button>`;
   else if(wo)pc.innerHTML=allDone?`<h3>${esc(tp.t)} ✓</h3><p>All ${ids.length} exercises logged.${fin?` Finisher: ${HIIT[fin].n.toLowerCase()}.`:''}</p>${fin?`<button class="btn" type="button" id="pcFin">Start ${esc(HIIT[fin].n.toLowerCase())}</button>`:''}`
-    :sh?`<h3>${esc(tp.t)} · short version</h3><p>3 supersets, 2 sets each, 45 sec rest. About 25 min, no finisher.${started?` ${exDone} of ${ids.length} done.`:''}</p><button class="btn" type="button" data-start>${started?'Resume':'Start'} Workout ${wo}</button>${started?'':`<button class="btn" type="button" data-short="0" style="margin-left:8px;background:rgba(255,255,255,.18);color:#fff">Full workout</button>`}`
-    :`<h3>${esc(tp.t)}</h3><p>${nsets} sets each${tp.dl?' (deload week)':''}. ${esc(PL.warmup||'5 min easy')} first.${fin?` Then ${HIIT[fin].n.toLowerCase()}.`:''}${started?` ${exDone} of ${ids.length} done.`:''}</p><button class="btn" type="button" data-start>${started?'Resume':'Start'} Workout ${wo}</button>${started||pre?'':`<button class="btn" type="button" data-short="1" style="margin-left:8px;background:rgba(255,255,255,.18);color:#fff">Short on time</button>`}`;
+    :sh?`<h3>${esc(tp.t)} · short version</h3><p>3 supersets, 2 sets each, 45 sec rest. About 25 min, no finisher.${started?` ${exDone} of ${ids.length} done.`:''}</p><button class="btn" type="button" data-start>${started?'Resume':'Start'} Workout ${wo}</button>${started?'':`<button class="btn sec" type="button" data-short="0">Full workout</button>`}`
+    :`<h3>${esc(tp.t)}</h3><p>${nsets} sets each${tp.dl?' (deload week)':''}. ${esc(PL.warmup||'5 min easy')} first.${fin?` Then ${HIIT[fin].n.toLowerCase()}.`:''}${started?` ${exDone} of ${ids.length} done.`:''}</p><button class="btn" type="button" data-start>${started?'Resume':'Start'} Workout ${wo}</button>${started||pre?'':`<button class="btn sec" type="button" data-short="1">Short on time</button>`}`;
   else pc.innerHTML=`<h3>${esc(tp.t)}</h3><p>${esc(tp.txt)}</p>`;
   const ta_=dayActs(TK);if(ta_.length)pc.innerHTML+=`<p style="margin-top:8px">Logged today: ${esc(ta_.map(a=>`${a.name} ${a.min>=90?Math.round(a.min/60*10)/10+' h':a.min+' min'}`).join(', '))}</p>`;
-  if(!post&&!NEEDS_SETUP)pc.innerHTML+=`<button class="btn" type="button" data-else style="margin-left:${wo&&!allDone?'8px':'0'};background:rgba(255,255,255,.18);color:#fff">Did something else</button>`;
+  if(!post&&!NEEDS_SETUP)pc.innerHTML+=`<button class="btn sec" type="button" data-else>Did something else</button>`;
   if(typeof renderRecap==='function')renderRecap();
   if(tp.holiday&&!liftDone(TK)){pc.innerHTML=`<h3>${esc(tp.t)}</h3><p>${esc(tp.txt)}</p>`;document.getElementById('sessionSec').hidden=true}
   if(tp.event){pc.innerHTML=`<h3>${esc(tp.t)}</h3><p>${esc(tp.txt)}</p><p class="note" style="color:#fff;opacity:.85">Log what you did when you can. Rough is fine.</p>`}
   const ad=S.adj[TK];const as=document.getElementById('adjSec');
   if(ad&&(ad.notes||[]).length&&!NEEDS_SETUP){as.hidden=false;document.getElementById('adjBox').innerHTML=`<div class="who">Today's adjustment</div>${ad.undone?'<p class="note">Turned off. You’re on the original plan today.</p>':ad.notes.map(n=>`<p>${esc(n)}</p>`).join('')}${!ad.undone&&ad.extra?`<p><b>Add:</b> ${esc(ad.extra)}</p>`:''}<button type="button" class="lnkb" data-adj="${ad.undone?'redo':'undo'}">${ad.undone?'Use the adjustment':'Undo, keep my original plan'}</button>`}
   else as.hidden=true;
+  if(!pre&&!post&&!NEEDS_SETUP&&DOW===0&&WK>1)pc.innerHTML+=`<button class="btn sec" type="button" data-go="progress">Week report</button>`;
+  // holiday: change your mind on the day, either way
+  const hn=holidayName(TK);
+  if(hn&&!pre&&!post&&!NEEDS_SETUP&&!tp.event){const off=!!tp.holiday,ue=PL.week[DOW]||{};
+    pc.innerHTML+=`<p class="pcnote">${off?`Changed your mind? You can still train today.`:`It’s ${esc(hn)}. Want the day off instead?`}</p><button class="btn sec" type="button" data-holday="${off?0:1}">${off?(ue.type==='lift'&&!liftDone(TK)?'Work out today instead':'Make it a normal day'):'Take today off'}</button>`}
+  // buttons: main action full width, the rest two to a row
+  const bs=[...pc.children].filter(e=>e.tagName==='BUTTON');if(bs.length){const g=document.createElement('div');g.className='pcb';bs.forEach(b=>g.appendChild(b));pc.appendChild(g)}
   const pf=document.getElementById('pcFin');if(pf)pf.onclick=()=>runInterval(HIIT[fin],{lead:10});
-  if(!pre&&!post&&!NEEDS_SETUP&&DOW===0&&WK>1)pc.innerHTML+=`<button class="btn" type="button" data-go="progress" style="margin-left:8px">Week report</button>`;
-  document.getElementById('tSub').textContent=NEEDS_SETUP?'Two minutes of questions, then your plan is ready.':pre?'Weigh in every morning this week.':(wo?'Check in, then hit Start. The app walks you through every set.':'Recovery day. Hit your steps and protein.');
+  document.getElementById('tSub').textContent=NEEDS_SETUP?'Two minutes of questions, then your plan is ready.':pre?'Weigh in every morning this week.':(tp.holiday?'Day off. Enjoy it.':tp.event?'Event day. Eat and drink plenty.':wo?'Check in, then hit Start. The app walks you through every set.':'Recovery day. Hit your steps and protein.');
   document.getElementById('kcal').textContent=kcFor(today).toLocaleString();
   document.getElementById('tProt').textContent=`${PROT} g+`;document.getElementById('tWin').textContent=PL.window||(PR.eat==='omad'?'One meal':PR.eat==='16:8'?'16:8':'3 meals');
   const hcT=S.hc[TK]||{},hcY=S.hc[TK]&&S.hc[TK].sleep?S.hc[TK]:{};
@@ -770,6 +790,11 @@ function renderToday(){
   sessionProg();
 }
 document.addEventListener('click',e=>{const c=e.target.closest('[data-actpick]');if(!c)return;const ta=document.getElementById('logIn');ta.value=(SESSION.wo?'Instead of the workout today ':'Today ')+(ACT_PH[c.dataset.actpick]||'I ');LOG.elseMode=false;paintLog();ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-holday]');if(!b)return;
+  S.prefs.holDay=S.prefs.holDay||{};S.prefs.holDay[TK]=b.dataset.holday==='1';
+  Object.keys(S.prefs.holDay).forEach(k=>{if(k<key(addDays(today,-60)))delete S.prefs.holDay[k]});
+  holClear();save();delete S.adj[TK];renderEverything();scheduleNotifs();
+  toast(S.prefs.holDay[TK]?'Day off. Reminders for today are off.':'Normal day. Your plan for today is back on.')});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-else]');if(!b)return;LOG.elseMode=true;paintLog();const ta=document.getElementById('logIn');
   ta.value=SESSION.wo?`Instead of the workout today I `:'Today I ';document.getElementById('today').scrollTo({top:0,behavior:'smooth'});setTimeout(()=>{ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)},250)});
 document.addEventListener('click',e=>{if(e.target.closest('[data-setup]'))openSetup('new')});
@@ -1175,7 +1200,7 @@ function weekStats(mon){
   return{ks,lifts,prot,wts,planned};
 }
 function ring(v,max,lbl,col){const f=Math.min(1,v/max),r=22,c=2*Math.PI*r;
-  return `<div class="rg"><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="${r}" fill="none" stroke="var(--line)" stroke-width="7"/>${f>0?`<circle cx="28" cy="28" r="${r}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(c*f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 28 28)"/>`:''}</svg><b>${v}/${max}</b><small>${lbl}</small></div>`}
+  return `<div class="rg"><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="${r}" fill="none" stroke="var(--line)" stroke-width="7"/>${f>0?`<circle cx="28" cy="28" r="${r}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(c*f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 28 28)"/>`:''}</svg><b>${v>max?`${max}/${max}<span class="plus">+${v-max}</span>`:`${v}/${max}`}</b><small>${lbl}</small></div>`}
 function renderRings(){
   const el=document.getElementById('rings');if(!el)return;const sec=document.getElementById('ringSec');if(today<START||today>END){sec.hidden=true;return}
   sec.hidden=false;const s=weekStats(addDays(today,-DOW));
@@ -1219,7 +1244,7 @@ function reportFor(mon){
     const top=a=>a.filter(Boolean).reduce((m,x)=>!m||score(e,x)>score(e,m)?x:m,null);if(score(e,top(S.logs[k][id]))>score(e,top(p.sets))+0.01)ups++});
   const wks=Object.keys(S.waist).filter(k=>ks.includes(k)).sort(),pwk=Object.keys(S.waist).filter(k=>k<ks[0]).sort();
   const L=[];
-  L.push(['Workouts',`${s.lifts} of ${s.planned} lifts${acts.length?` + ${[...new Set(acts)].join(', ')}`:''}`,s.lifts>=s.planned?'good':s.lifts>=s.planned-1||acts.length?'warn':'bad']);
+  L.push(['Workouts',`${s.lifts>s.planned?`${s.lifts} lifts (${s.planned} planned)`:`${s.lifts} of ${s.planned} lifts`}${acts.length?` + ${[...new Set(acts)].join(', ')}`:''}`,s.lifts>=s.planned?'good':s.lifts>=s.planned-1||acts.length?'warn':'bad']);
   const tgE=target(end);if(av)L.push(['Weight',`${av.toFixed(1)} lb average${pav?` (${(av-pav>0?'+':'')}${(av-pav).toFixed(1)})`:''}${tgE?` · target ${tgE.toFixed(1)}`:''}`,tgE&&Math.abs(av-tgE)>1.5&&(PL.rate||0)*(av-tgE)<0?'warn':'good']);
   else L.push(['Weight','No weigh-ins','bad']);
   L.push(['Weigh-ins',`${s.wts} of 7 days`,s.wts>=5?'good':s.wts>=3?'warn':'bad']);
@@ -1542,7 +1567,7 @@ function paintAI(){
   document.getElementById('suBack').style.visibility=a>0&&!SU.busy?'visible':'hidden';document.getElementById('suX').hidden=SU.mode==='new';
   if(a<AIQ.length){const q=AIQ[a];T.textContent=q.t;const ans=(SU.ans||{})[q.k]||'';
     b.innerHTML=`<h2>${esc(q.h)}</h2>${a===0?`<p class="sub2">${SU.mode==='new'?'Type it however you like. Claude turns your answers into a plan, and you can check everything before it’s saved.':'Change whatever is different now.'}</p>`:''}
-${q.fig?`<div class="ql">Pictures and calorie math use a</div><div class="opts">${chip('fig','m','Male body',p.fig==='m')}${chip('fig','f','Female body',p.fig==='f')}</div>`:''}
+${q.fig?`<div class="ql">Body type, for the pictures and calorie math</div><div class="opts">${chip('fig','m','Male body',p.fig==='m')}${chip('fig','f','Female body',p.fig==='f')}</div>`:''}
 ${q.gear?`<div class="eqs">${EQ.map(([k,v])=>`<label class="eqr"><input type="checkbox" data-eq="${k}" ${p.eq.includes(k)?'checked':''}><span>${esc(v)}</span></label>`).join('')}</div>`:''}
 <textarea class="qi" id="aiAns" rows="${q.gear?2:5}" style="margin-top:12px" placeholder="${esc(q.ph)}">${esc(ans)}</textarea>
 ${CL.dict?'<p class="note" style="margin:6px 0 0">Tip: tap the mic on your keyboard to talk instead of typing.</p>':''}
@@ -1655,10 +1680,10 @@ function renderPlanBox(){
 <p style="margin:0 0 10px">${esc(PL.summary||'')}</p>
 ${due?'<div class="say2">It’s been four weeks. Time for a plan check-in.</div>':''}
 <div class="row" style="margin-top:10px"><button class="btn" type="button" id="pcCheck">Plan check-in</button><button class="btn ghost" type="button" id="pcRedo">Redo setup</button></div>
-<label class="ql" for="pcAsk" style="margin-top:14px">Change something</label><div class="wtin"><input id="pcAsk" placeholder="e.g. swap Friday to Saturday, more arms" style="font:16px Inter,sans-serif"><button class="btn" type="button" id="pcGo">Ask</button></div>
+<label class="ql" for="pcAsk" style="margin-top:14px">Change something</label><div class="wtin"><input id="pcAsk" placeholder="e.g. move Friday to Saturday" style="font:16px Inter,sans-serif"><button class="btn" type="button" id="pcGo">Ask</button></div>
 <p class="note" style="margin:8px 0 0">${smartOn()?'Claude reads your logs and the plan, then shows you the changes before anything is saved.':'Plan check-ins and changes use Claude: add an API key in Settings.'}</p>
 <h3 style="font-size:16px;margin-top:16px">Coming up</h3>${S.events.filter(e=>e.end>=TK).map(e=>`<div class="say2" style="margin-top:6px"><b>${esc(e.name)}</b> · ${fmtD(parse(e.start))}${e.end!==e.start?`–${fmtD(parse(e.end))}`:''}${e.load?` · ${e.load} lb`:''}<br><button type="button" class="lnkb" data-evprep="${esc(e.id)}">Prep my plan for this</button> · <button type="button" class="lnkb" data-evdel="${esc(e.id)}">Remove</button></div>`).join('')||'<p class="note" style="margin:4px 0 0">Trips, events, races. The plan builds up to them, tapers before, and eats up and recovers around them.</p>'}
-<div class="wtin" style="margin-top:8px"><input id="evIn" placeholder="e.g. milsim Mar 6–8, 3 days with a 60 lb ruck" style="font:16px Inter,sans-serif"><button class="btn" type="button" id="evGo">Add</button></div>
+<div class="wtin" style="margin-top:8px"><input id="evIn" placeholder="e.g. milsim Mar 6–8, 60 lb ruck" style="font:16px Inter,sans-serif"><button class="btn" type="button" id="evGo">Add</button></div>
 ${(PR.avoid||[]).length?`<h3 style="font-size:16px;margin-top:16px">Moves you never want</h3><ul class="pts">${PR.avoid.map(id=>`<li>${esc(EX[id]?EX[id].n:id)} <button type="button" class="lnkb" data-unban="${esc(id)}">Bring back</button></li>`).join('')}</ul>`:''}`;
   document.getElementById('pcCheck').onclick=()=>planCheckIn('');
   document.getElementById('evGo').onclick=async()=>{const v=document.getElementById('evIn').value.trim();if(!v){toast('Describe the event and its dates');return}const b=document.getElementById('evGo');b.textContent='…';const ev=await addEvent(v);b.textContent='Add';if(ev){toast(`Added ${ev.name}`);renderPlanBox();dailyAdjust(true);renderToday()}};
@@ -1854,7 +1879,7 @@ function renderRecap(){
   sec.hidden=false;const lbl=DOW===0?'How was the weekend?':`Catch up: ${days.map(k=>DAY[(parse(k).getDay()+6)%7]).join(', ')}`;
   const mine=(PR.acts||[]).map(id=>ACTS.find(a=>a[0]===id)).filter(Boolean);const picks=(mine.length?mine:ACTS.slice(0,6)).slice(0,8);
   document.getElementById('wkBox').innerHTML=`<div class="who">${esc(lbl)}</div><p class="note" style="margin:4px 0 8px">Best guess is fine. ${DOW===0?'Friday to Sunday':'Those days'}: what you ate and drank, any workouts or trips.</p>
-<textarea class="qi" id="wkIn" rows="3" placeholder="e.g. Fri pizza and 4 beers. Sat 5-hour hike with the ruck, burgers after. Sun brunch, lazy day."></textarea>
+<textarea class="qi" id="wkIn" rows="3" placeholder="${DOW===0?'e.g. Fri pizza and 4 beers. Sat 5-hour hike, burgers after. Sun brunch, lazy day.':`e.g. ${DAY[(parse(days[0]).getDay()+6)%7]} tacos and a couple beers, no workout.${days[1]?` ${DAY[(parse(days[1]).getDay()+6)%7]} walked 40 min.`:''}`}"></textarea>
 <div class="ql">Food overall</div><div class="opts">${[['plan','Mostly on plan'],['some','Overdid it some'],['big','Went big']].map(([v,l])=>`<button type="button" data-wk="food" data-v="${v}" aria-pressed="${WKC.food===v}">${l}</button>`).join('')}</div>
 <div class="ql">Drinks</div><div class="opts">${[['none','None'],['few','A few'],['lot','A lot']].map(([v,l])=>`<button type="button" data-wk="drinks" data-v="${v}" aria-pressed="${WKC.drinks===v}">${l}</button>`).join('')}</div>
 <div class="ql">Did any of these</div><div class="opts">${picks.map(([v,l])=>`<button type="button" data-wk="acts" data-v="${v}" aria-pressed="${WKC.acts.includes(v)}">${esc(l)}</button>`).join('')}<button type="button" data-wk="acts" data-v="lift" aria-pressed="${WKC.acts.includes('lift')}">A workout</button></div>
@@ -2055,13 +2080,14 @@ function renderEverything(){computeTarget();renderPlanBox();renderToday();render
 
 /* ---------------- workouts tab ---------------- */
 let woSel=(tp.wo&&today>=START)?tp.wo:'A';
-function woDays(wo){const L=[];PL.week.forEach((d,i)=>{if(d.type!=='lift')return;if(d.wo===wo)L.push(DAYL[i]);else if(d.wo==='alt')L.push(`${DAYL[i]} in ${wo==='A'?'odd':'even'} weeks`)});return L}
+function woDays(wo){const fx=[],al=[];PL.week.forEach((d,i)=>{if(d.type!=='lift')return;if(d.wo===wo)fx.push(DAYL[i]+'s');else if(d.wo==='alt')al.push(DAYL[i]+'s')});
+  const a=al.length?`${listJoin(al)} in ${wo==='A'?'odd':'even'} weeks`:'';return fx.length&&a?`${listJoin(fx)}, plus ${a}`:listJoin(fx)||(a?a[0].toUpperCase()+a.slice(1):'')}
 function renderWorkouts(){
   const seg=document.getElementById('woSeg');seg.innerHTML=Object.keys(W).map(k=>`<button type="button" data-w="${k}" aria-pressed="${k===woSel}">Workout ${k}</button>`).join('');
   seg.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{woSel=b.dataset.w;renderWorkouts()});
   document.getElementById('wEyebrow').textContent=`Lift ${NLIFT} days a week`;
   const fins=[...new Set(PL.week.filter(d=>d.type==='lift'&&(d.wo===woSel||d.wo==='alt')&&d.fin&&HIIT[d.fin]).map(d=>HIIT[d.fin].n.toLowerCase()))];
-  document.getElementById('wDays').textContent=`${listJoin(woDays(woSel))||'Not on the schedule'}.${fins.length?` Then ${listJoin(fins)}.`:''}`;
+  document.getElementById('wDays').textContent=`${woDays(woSel)||'Not on the schedule'}.${fins.length?` Finisher after: ${fins.join(' or ')}.`:''}`;
   renderList(document.getElementById('woList'),woSel,'w-',setsFor(Math.max(1,WK)));
 }
 

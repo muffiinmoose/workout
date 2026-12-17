@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 npm init -y > /dev/null
 npm install --no-audit --no-fund @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor/local-notifications@8 @capgo/capacitor-health@8 @capacitor-community/text-to-speech@8 @capacitor/filesystem@8
 mkdir -p www
-cp -r ../index.html ../foods.js ../manifest.webmanifest ../icon-192.png ../icon-512.png ../privacypolicy.html ../img ../anim www/
+cp -r ../index.html ../foods.js ../manifest.webmanifest ../icon-192.png ../icon-512.png ../privacypolicy.html ../img ../anim ../fonts www/
 npx cap add android
 sed -i 's/minSdkVersion = [0-9]*/minSdkVersion = 26/' android/variables.gradle
 grep -n 'SdkVersion' android/variables.gradle
