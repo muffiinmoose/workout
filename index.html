@@ -364,7 +364,8 @@ ul.pts{margin:0;padding-left:18px;display:grid;gap:6px}
 .cmpt{position:absolute;bottom:12px;padding:4px 10px;border-radius:999px;background:rgba(28,23,25,.6);color:#fff;font-size:12px}.cmpt.l{left:12px}.cmpt.r{right:12px}
 #cmpR{width:100%;max-width:420px;margin:14px auto 0;display:block;accent-color:var(--g2)}
 .shimg{display:block;width:100%;max-width:380px;margin:10px auto 0;border-radius:22px;box-shadow:0 20px 40px -20px var(--glow)}
-.cele{position:fixed;inset:0;z-index:11;display:grid;place-items:center;background:rgba(18,16,18,.35);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:toastIn .2s ease}
+.cele{position:fixed;inset:0;z-index:11;display:grid;place-items:center;pointer-events:none;animation:celeOut 1.7s ease forwards}
+@keyframes celeOut{0%,80%{opacity:1}100%{opacity:0}}
 .cele[hidden]{display:none}.cele canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .celc{position:relative;background:var(--grad);color:#fff;border-radius:28px;padding:22px 28px;text-align:center;max-width:300px;box-shadow:0 24px 50px -18px var(--glow);animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
 .celc small{display:block;margin-top:4px;font-size:13px;opacity:.85}
@@ -379,6 +380,18 @@ ul.pts{margin:0;padding-left:18px;display:grid;gap:6px}
 .fbars{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:150px;align-items:end}.fb{display:grid;grid-template-rows:1fr auto;height:100%;gap:4px;text-align:center}
 .fb i{align-self:end;display:block;width:100%;min-height:3px;border-radius:8px 8px 4px 4px;background:var(--card2)}.fb i.hit{background:var(--grad)}.fb small{font-size:12px;color:var(--mute);font-weight:600}
 .fgl{position:absolute;left:0;right:0;border-top:2px dashed var(--line)}
+.rwlayer{position:fixed;inset:0;pointer-events:none;z-index:13;overflow:hidden}
+.rwfly{position:fixed;transform:translate(-50%,-50%);font:900 26px var(--f);font-stretch:118%;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 rgba(255,255,255,.9)) drop-shadow(0 4px 10px rgba(0,0,0,.18));animation:rwFly .95s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes rwFly{0%{transform:translate(-50%,-30%) scale(.4);opacity:0}18%{transform:translate(-50%,-70%) scale(1.25);opacity:1}60%{transform:translate(-50%,-140%) scale(1);opacity:1}100%{transform:translate(-50%,-190%) scale(.9);opacity:0}}
+.rwcoin{position:fixed;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFF3B0,#FFC23D 55%,#E08A00);box-shadow:0 1px 2px rgba(0,0,0,.25);animation:rwCoin .76s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes rwCoin{0%{transform:translate(0,0) scale(.3);opacity:1}70%{opacity:1}100%{transform:translate(var(--dx),calc(var(--dy) + 30px)) scale(.9);opacity:0}}
+.rwpill{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));z-index:14;transform:translate(-50%,-140%);display:flex;align-items:center;gap:9px;padding:8px 14px 8px 10px;border-radius:999px;background:var(--grad);color:#fff;box-shadow:0 10px 26px -10px var(--glow);pointer-events:none;transition:transform .32s cubic-bezier(.2,1.4,.4,1),opacity .25s;opacity:0;max-width:calc(100vw - 24px);white-space:nowrap}
+.rwpill.on{transform:translate(-50%,0);opacity:1}.rwpill[hidden]{display:none}
+.rwpill b{font:900 17px var(--f);font-stretch:115%;background:#fff;color:var(--g3);border-radius:999px;padding:2px 9px}.rwpill span{font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis}
+.rwpill em{display:block;width:46px;height:6px;border-radius:3px;background:rgba(255,255,255,.3);overflow:hidden;flex:none}.rwpill em i{display:block;height:100%;background:#fff;border-radius:3px}.rwpill small{font-size:11px;font-weight:700;opacity:.9}
+.rwpill.big,.rwpill.up{padding:10px 18px 10px 12px}.rwpill.up b{background:#fff;color:var(--g3);font-size:19px}.rwpill.on.up{animation:rwPop .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes rwPop{0%{transform:translate(-50%,-140%) scale(.8)}60%{transform:translate(-50%,0) scale(1.08)}100%{transform:translate(-50%,0) scale(1)}}
+.rwh{display:flex;justify-content:space-between;align-items:center}.rwlv{font-size:12px;font-weight:800;color:#fff;background:var(--grad);padding:2px 9px;border-radius:999px}
 .swatches{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .swatches button{border:0;background:none;padding:0;display:grid;justify-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--mute)}
 .swatches i{width:44px;height:44px;border-radius:14px;display:block;transition:box-shadow .15s ease,transform .15s ease}
@@ -557,6 +570,7 @@ ul.pts{margin:0;padding-left:18px;display:grid;gap:6px}
 <div class="go" id="cmp" hidden role="dialog" aria-modal="true" aria-label="Compare progress photos"></div>
 <div class="go" id="shr" hidden role="dialog" aria-modal="true" aria-label="Share your week"></div>
 <div class="cele" id="cele" hidden></div>
+<div class="rwlayer" id="rwLayer" aria-hidden="true"></div><div class="rwpill" id="rwPill" hidden role="status"></div>
 <div class="toast" id="toast" hidden></div>
 
 <script src="foods.js"></script>
@@ -828,7 +842,7 @@ function logSet(tk){
   if(!(r>0)){ri.focus();toast(e.k==='t'?'Enter the seconds':'Enter the reps');return}
   if(w>1000||r>(e.k==='t'?900:300)){(w>1000?wi:ri).focus();toast('That number looks off. Check it and tap again.');return}
   arr[i]={w:e.k==='w'?w:0,r};checkRecord(id,arr[i]);touch(TK);syncAll(id);wake(true);
-  haptic('medium');
+  haptic('medium');{const nn=+art.dataset.n,dn=arr.filter(Boolean).length;reward(dn>=nn?15:5,dn>=nn?`${EX[id].n} done`:`Set ${dn} of ${nn}`,dn>=nn)}
   const n=+art.dataset.n;const setsDone=arr.filter(Boolean).length;
   if(e.rest>0&&setsDone<=n)startRest(setsDone>=n?Math.min(e.rest,60):e.rest,setsDone>=n?`${e.n} done`:`Rest · then set ${setsDone+1}`);
   if(e.rest===0)toast('Now the next exercise in the superset');
@@ -1163,7 +1177,7 @@ async function runLog(){
   LOG.why=null;res.src=text;LOG.busy=false;LOG.draft=res;paintLog();
 }
 function commitLog(){
-  const d=LOG.draft;if(!d)return;const days=new Set();
+  const d=LOG.draft;if(!d)return;const days=new Set();const p0=dayFood(TK).p;
   d.entries.forEach(e=>{days.add(e.day);
     if(e.type==='food')(S.food[e.day]=S.food[e.day]||[]).push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),src:d.src,items:e.items,via:d.local?'local':'ai'});
     if(e.type==='activity')(S.acts[e.day]=S.acts[e.day]||[]).push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:e.name,min:e.min,int:e.int,kind:e.kind,kcal:e.kcal,src:d.src});
@@ -1172,7 +1186,7 @@ function commitLog(){
   days.forEach(k=>touch(k));
   if(days.has(YK)||[...days].some(k=>k<TK))setTimeout(()=>dailyAdjust(true),300);
   LOG.reply=d.reply&&!d.local?d.reply:'Saved.';LOG.draft=null;document.getElementById('logIn').value='';
-  haptic('medium');
+  haptic('medium');{const p1=dayFood(TK).p;if(p0<PROT&&p1>=PROT)reward(15,'Protein goal hit',true);else reward(3*d.entries.length,d.entries.length>1?`${d.entries.length} things logged`:d.entries[0].type==='food'?'Meal logged':d.entries[0].type==='activity'?`${d.entries[0].name} logged`:'Logged')}
   renderEverything();
 }
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.lk&&LOG.draft){const[i,j]=t.dataset.lk.split('.').map(Number);LOG.draft.entries[i].items[j].kcal=+t.value||0;
@@ -1239,7 +1253,7 @@ function saveCI(){
   syncCIFields();
   const wv=parseFloat(CI._w);if(wv>=70&&wv<=600)S.weights[TK]=Math.round(wv*10)/10;delete CI._w;
   CI.sore=CI.body==='sore'?'mild':'none';CI.pain=CI.body==='pain'?'yes':'no';
-  S.checks[TK]=CI;touch(TK);ciOpen=false;renderEverything();
+  const firstCI=!S.checks[TK];S.checks[TK]=CI;touch(TK);ciOpen=false;renderEverything();if(firstCI)reward(5,'Checked in');
   if(ciThenStart){ciThenStart=false;startGuided()}else toast('Checked in');
 }
 document.addEventListener('click',e=>{
@@ -1345,7 +1359,7 @@ function renderRings(){
   const el=document.getElementById('rings');if(!el)return;const sec=document.getElementById('ringSec');if(today<START||today>END){sec.hidden=true;return}
   sec.hidden=false;const s=weekStats(addDays(today,-DOW));
   const sk=F('streaks')?streaks():null;const skl=sk?[sk.lw>=2?`${sk.lw}-week lifting streak`:'',sk.pd>=3?`${sk.pd} days of protein in a row`:'',sk.prs?`${sk.prs} record${sk.prs>1?'s':''} this month`:''].filter(Boolean).join(' · '):'';
-  el.innerHTML=`<div class="who">Week ${WK}</div>${skl?`<p class="note" style="margin:2px 0 0">${esc(skl)}</p>`:''}<div class="rgs">${ring(s.lifts,s.planned,'Lifts','url(#gRing)')}${ring(s.prot,7,`Protein ${PROT} g`,'var(--good)')}${ring(s.wts,7,'Weigh-ins','var(--blue)')}${F('water')?ring(S.water[TK]||0,waterGoal(),'Water today','#22B8CF'):''}</div>${F('water')?`<div class="wbtns"><button type="button" class="btn ghost" data-water="-1" aria-label="One less bottle" ${S.water[TK]?'':'disabled'}>−</button><button type="button" class="btn tint" data-water="1">+ 16 oz water</button></div>`:''}`;el.style.setProperty('--rn',F('water')?4:3);
+  el.innerHTML=`<div class="who rwh"><span>Week ${WK}</span>${F('rewards')?`<span class="rwlv" id="rwLv">Level ${lvOf(S.meta.xp||0)}</span>`:''}</div>${skl?`<p class="note" style="margin:2px 0 0">${esc(skl)}</p>`:''}<div class="rgs">${ring(s.lifts,s.planned,'Lifts','url(#gRing)')}${ring(s.prot,7,`Protein ${PROT} g`,'var(--good)')}${ring(s.wts,7,'Weigh-ins','var(--blue)')}${F('water')?ring(S.water[TK]||0,waterGoal(),'Water today','#22B8CF'):''}</div>${F('water')?`<div class="wbtns"><button type="button" class="btn ghost" data-water="-1" aria-label="One less bottle" ${S.water[TK]?'':'disabled'}>−</button><button type="button" class="btn tint" data-water="1">+ 16 oz water</button></div>`:''}`;el.style.setProperty('--rn',F('water')?4:3);
   // rings fill in from where they were
   requestAnimationFrame(()=>requestAnimationFrame(()=>el.querySelectorAll('.arc').forEach(a=>{a.style.strokeDasharray=a.dataset.d;RINGP[a.dataset.k]=a.dataset.d})))
 }
@@ -2076,7 +2090,7 @@ const FEAT=[['voice','Voice coach','Talks you through sets and rest out loud.',f
   ['streaks','Streaks and records','Personal records and streaks on Today.',true],['backup','Weekly backups','A backup file every week so a new phone doesn’t lose anything.',true],
   ['haptics','Haptics','A small buzz when you log a set or rest ends (Android).',true],['restAlert','Rest alerts with the screen off','A buzz and a countdown notification while you rest, even with the phone locked (Android).',true],
   ['celebrate','Record celebrations','Confetti when you beat a record.',true],['water','Water','A water ring on Today: one tap per 16 oz bottle.',true],['readiness','Readiness score','From your tracker’s sleep and resting heart rate. Hidden without a tracker.',true],
-  ['refeed','Refeed day on the Max cut','One day a week at maintenance calories (Saturday) while on Max.',true],['fasting','Fasting timer','A fasting timer on Today with 13 h to 48 h fasts, stages and history.',null]];
+  ['refeed','Refeed day on the Max cut','One day a week at maintenance calories (Saturday) while on Max.',true],['fasting','Fasting timer','A fasting timer on Today with 13 h to 48 h fasts, stages and history.',null],['rewards','Rewards','Points and quick pop-ups when you log things. They clear on their own.',true]];
 function F(k){const f=(S.prefs||{}).feat||{};if(f[k]!==undefined)return !!f[k];if(k==='fasting')return !!(PR.eat&&PR.eat!=='regular');return !!(FEAT.find(x=>x[0]===k)||[])[3]}
 /* voice */
 const TTS=NATIVE&&Capacitor.Plugins?Capacitor.Plugins.TextToSpeech:null;
@@ -2202,12 +2216,12 @@ function logG(){
   clearInterval(G.hold);const st=G.steps[G.i],e=EX[st.id];
   let r=G.v.r;if(G.mode==='hold'&&G.holdStart&&G.v._early)r=Math.max(1,Math.round((Date.now()-G.holdStart)/1000));
   S.logs[TK]=S.logs[TK]||{};const arr=S.logs[TK][st.id]=S.logs[TK][st.id]||[];arr[st.s]={w:e.k==='w'?G.v.w:0,r};G.last={id:st.id,s:st.s};G.lastEff=null;checkRecord(st.id,arr[st.s]);touch(TK);syncAll(st.id);
-  haptic('medium');
+  haptic('medium');{const dn=arr.filter(Boolean).length,nn=SESSION.n;reward(dn>=nn?15:5,dn>=nn?`${e.n} done`:`Set ${dn} of ${nn}`,dn>=nn)}
   advance(SESSION.short?(st.end?45:0):e.rest);
 }
 function advance(rest){
   let j=G.i+1;while(j<G.steps.length&&stepDone(G.steps[j]))j++;G.i=j;G.v={};
-  if(j>=G.steps.length){G.mode='done';paintG();return}
+  if(j>=G.steps.length){G.mode='done';paintG();if(!(S.meta.wdone||{})[TK]){S.meta.wdone=S.meta.wdone||{};S.meta.wdone[TK]=1;setTimeout(()=>reward(50,`Workout ${SESSION.wo} done`,true),500)}return}
   if(rest>0){G.mode='rest';G.rest.total=rest;G.rest.end=Date.now()+rest*1000;G.lastBeep=null}else G.mode='set';
   paintG();
 }
@@ -2482,7 +2496,7 @@ function celebrate(title,sub,was){
   const cs=getComputedStyle(document.documentElement),cols=['--g1','--g2','--g3'].map(v=>cs.getPropertyValue(v).trim()||'#F0512E').concat(['#ffffff','#ffffff']);
   const P=RM()?[]:[...Array(110)].map(()=>({x:W_/2+(Math.random()-.5)*60,y:H_*.42,vx:(Math.random()-.5)*11,vy:-Math.random()*13-4,s:5+Math.random()*6,r:Math.random()*6,vr:(Math.random()-.5)*.35,c:cols[Math.floor(Math.random()*cols.length)]}));
   const t0=performance.now();const fr=t=>{x.clearRect(0,0,W_,H_);P.forEach(p=>{p.vy+=.34;p.vx*=.985;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});if(t-t0<1900&&!el.hidden)requestAnimationFrame(fr)};requestAnimationFrame(fr);
-  const close=()=>{el.hidden=true;el.innerHTML=''};clearTimeout(celebrate.t);celebrate.t=setTimeout(close,2600);el.onclick=close}
+  const close=()=>{el.hidden=true;el.innerHTML=''};clearTimeout(celebrate.t);celebrate.t=setTimeout(close,1700);S.meta.xp=(S.meta.xp||0)+25;save()}
 
 /* swipe left to delete, with undo */
 (()=>{let s=null;
@@ -2519,7 +2533,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-swdel]');i
 function waterGoal(){const w=S.weights[TK]||S.weights[Object.keys(S.weights).sort().pop()]||PR.wt||170;return Math.max(4,Math.round(Math.min(140,Math.max(64,w/2))/16))}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-water]');if(!b)return;const n=Math.max(0,Math.min(30,(S.water[TK]||0)+(+b.dataset.water)));
   if(n)S.water[TK]=n;else delete S.water[TK];touch(TK);haptic(+b.dataset.water>0?'light':'medium');renderRings();renderTodayLog();
-  if(+b.dataset.water>0&&n===waterGoal())toast('Water goal done for today')});
+  if(+b.dataset.water>0)n===waterGoal()?reward(10,'Water goal done',true):reward(2,`${n*16} oz of water`)});
 
 /* swipe between steps in the guided workout */
 (()=>{let t=null;const gb=()=>document.getElementById('goBody');
@@ -2669,7 +2683,7 @@ function fastNotify(){if(!LN)return;LN.cancel({notifications:[{id:6000}]}).catch
 function fastStart(at){S.fast.now={start:at||Date.now(),goal:fastGoalDefault()};touch(TK);haptic('medium');fastNotify();renderFast();widgetPush()}
 function fastEnd(){const f=S.fast.now;if(!f)return;const end=Date.now(),dur=end-f.start;S.fast.now=null;
   if(dur>=30*60000){S.fast.log.push({start:f.start,end,goal:f.goal});S.fast.log=S.fast.log.slice(-300)}
-  touch(TK);fastNotify();const hit=dur>=f.goal*3600000;haptic(hit?'success':'light');
+  touch(TK);fastNotify();const hit=dur>=f.goal*3600000;haptic(hit?'success':'light');if(hit)setTimeout(()=>reward(30,`${f.goal}-hour fast done`,true),300);
   toast(dur<30*60000?'Fast cancelled':hit?`Goal reached: ${hm(dur)} fast saved`:`Fast saved: ${hm(dur)} of ${f.goal} h`,dur>=30*60000?()=>{S.fast.log.pop();S.fast.now=f;touch(TK);fastNotify();renderFast();renderFastHist()}:null);
   renderFast();renderFastHist();widgetPush()}
 function fastStage(h){let s_=FSTAGE[0];FSTAGE.forEach(x=>{if(h>=x[0])s_=x});return s_}
@@ -2710,6 +2724,24 @@ function renderFastHist(){const sec=document.getElementById('fhSec');if(!sec)ret
   document.getElementById('fhBox').innerHTML=`<div class="fbars">${days.map(k=>{const h=byDay[k]||0;return `<div class="fb"><i style="height:${Math.round(h/mx*100)}%" class="${h>=gl?'hit':''}"></i><small>${DAY[(parse(k).getDay()+6)%7][0]}</small></div>`}).join('')}<span class="fgl" style="bottom:${Math.round(20+gl/mx*130)}px"></span></div>
 <div class="tiles" style="margin-top:12px"><div class="tile"><small>30-day avg</small><b>${avg?(avg/36e5).toFixed(1)+' h':'–'}</b></div><div class="tile"><small>Longest</small><b>${(longest/36e5).toFixed(1)} h</b></div><div class="tile"><small>Goal streak</small><b>${streak}</b></div></div>
 <p class="note" style="margin:10px 0 0">Fasting is a timing tool: your calorie and protein targets stay the same, so on fasting days get your protein in the eating window.</p>`}
+
+/* ---------------- rewards: quick pop-ups that clear themselves ---------------- */
+let LASTPT={x:0,y:0,t:0};document.addEventListener('pointerdown',e=>{LASTPT={x:e.clientX,y:e.clientY,t:Date.now()}},{passive:true,capture:true});
+function lvOf(xp){return Math.floor(Math.sqrt(xp/40))+1}function lvXp(l){return 40*(l-1)**2}
+function reward(pts,label,big){if(!F('rewards'))return;
+  const before=S.meta.xp||0,after=before+pts;S.meta.xp=after;save();
+  const lv0=lvOf(before),lv=lvOf(after),up=lv>lv0;const rm=RM();
+  const near=Date.now()-LASTPT.t<1500;const x=near?LASTPT.x:innerWidth/2,y=near?LASTPT.y:innerHeight*.45;
+  const lay=document.getElementById('rwLayer');
+  // the points fly up from where you tapped, with a little burst of coins
+  const f=document.createElement('div');f.className='rwfly';f.textContent=`+${pts}`;f.style.left=x+'px';f.style.top=y+'px';lay.appendChild(f);setTimeout(()=>f.remove(),950);
+  if(!rm)for(let i=0;i<(big||up?14:8);i++){const c=document.createElement('i');c.className='rwcoin';const a=Math.PI*2*i/(big||up?14:8)+Math.random()*.4,r=38+Math.random()*(big||up?46:26);
+    c.style.left=x+'px';c.style.top=y+'px';c.style.setProperty('--dx',Math.cos(a)*r+'px');c.style.setProperty('--dy',Math.sin(a)*r-14+'px');lay.appendChild(c);setTimeout(()=>c.remove(),760)}
+  // one pill at the top with the label and level progress; a new reward replaces the old one
+  const p=document.getElementById('rwPill');const pct=Math.round((after-lvXp(lv))/(lvXp(lv+1)-lvXp(lv))*100);
+  p.className='rwpill'+(up?' up':big?' big':'');p.innerHTML=up?`<b>Level ${lv}!</b><span>${esc(label)} · +${pts}</span>`:`<b>+${pts}</b><span>${esc(label)}</span><em><i style="width:${pct}%"></i></em><small>Lv ${lv}</small>`;
+  p.hidden=false;void p.offsetWidth;p.classList.add('on');clearTimeout(reward.t);reward.t=setTimeout(()=>{p.classList.remove('on');setTimeout(()=>{if(!p.classList.contains('on'))p.hidden=true},250)},up?1900:1400);
+  haptic(up||big?'success':'light');const lvEl=document.getElementById('rwLv');if(lvEl)lvEl.textContent=`Level ${lv}`}
 
 /* ---------------- init ---------------- */
 computeTarget();renderPlanBox();document.getElementById('pEyebrow').textContent=PR.goalWt&&PR.wt?`${PR.wt} → ${PR.goalWt} lb by ${fmtD(END)}`:`${goalText(PR)||'Your plan'} · ${fmtD(START)}–${fmtD(END)}`;renderToday();renderRings();renderCI();renderFR();renderCoach();renderWorkouts();wireLog();paintLog();renderSettings();scheduleNotifs();renderChart();renderHist();renderTargets();renderReport();renderBody();
