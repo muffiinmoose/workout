@@ -370,6 +370,7 @@ ul.pts{margin:0;padding-left:18px;display:grid;gap:6px}
 .celc small{display:block;margin-top:4px;font-size:13px;opacity:.85}
 .celc .celk{font-weight:700;font-size:14px;opacity:.9}.celc h3{font-size:26px;margin-top:4px;text-shadow:3px 3px 0 rgba(90,10,25,.22)}.celc p{margin:6px 0 0;font-weight:700;font-size:20px;font-stretch:112%}
 @keyframes pop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
+.retry{margin-top:12px;padding:14px;border-radius:16px;background:var(--card);box-shadow:inset 4px 0 0 var(--main)}.retry p{margin:0 0 10px;font-size:15px}.retry .btn{width:100%}
 .swatches{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .swatches button{border:0;background:none;padding:0;display:grid;justify-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--mute)}
 .swatches i{width:44px;height:44px;border-radius:14px;display:block;transition:box-shadow .15s ease,transform .15s ease}
@@ -734,7 +735,7 @@ function dayPlan(d){
   if(ad&&ad.today&&ad.today!=='keep'){if(W[ad.today])e={type:'lift',wo:ad.today,fin:null,makeup:true};else if(ad.today==='cardio')e=Object.assign({type:'cardio'},ad.cardio||{t:'Cardio',txt:''});else if(ad.today==='rest')e={type:'rest',t:'Rest day',txt:'Recover today. An easy walk is fine.'}}
   if(e.type==='lift'){let wo=e.wo==='alt'?(w%2===1?'A':'B'):e.wo;if(!W[wo])wo='A';
     const fin=e.fin&&HIIT[e.fin]&&!dl&&(!e.finFrom||w>=e.finFrom)?e.fin:null;
-    return {w,dw,dl,t:e.makeup?`Make-up: Workout ${wo}`:`Workout ${wo}`,wo,fin,kc:PL.kcal.lift,nofin:e.finFrom&&w<e.finFrom?`No HIIT finisher until week ${e.finFrom}.`:''}}
+    return {w,dw,dl,t:e.makeup?`Make-up: Workout ${wo}`:`Workout ${wo}`,wo,fin,plus:e.makeup?null:e.plus||null,kc:PL.kcal.lift,nofin:e.finFrom&&w<e.finFrom?`No HIIT finisher until week ${e.finFrom}.`:''}}
   return {w,dw,dl,t:e.t||(e.type==='cardio'?'Cardio day':'Rest day'),txt:e.txt||'',kc:PL.kcal.rest,cardio:e.type==='cardio'};
 }
 
@@ -854,6 +855,7 @@ function renderToday(){
     :sh?`<h3>${esc(tp.t)} · short version</h3><p>3 supersets, 2 sets each, 45 sec rest. About 25 min, no finisher.${started?` ${exDone} of ${ids.length} done.`:''}</p><button class="btn" type="button" data-start>${started?'Resume':'Start'} Workout ${wo}</button>${started?'':`<button class="btn sec" type="button" data-short="0">Full workout</button>`}`
     :`<h3>${esc(tp.t)}</h3><p>${nsets} sets each${tp.dl?' (deload week)':''}. ${esc(PL.warmup||'5 min easy')} first.${fin?` Then ${HIIT[fin].n.toLowerCase()}.`:''}${started?` ${exDone} of ${ids.length} done.`:''}</p><button class="btn" type="button" data-start>${started?'Resume':'Start'} Workout ${wo}</button>${started||pre?'':`<button class="btn sec" type="button" data-short="1">Short on time</button>`}`;
   else pc.innerHTML=`<h3>${esc(tp.t)}</h3><p>${esc(tp.txt)}</p>`;
+  if(wo&&tp.plus){const cd=dayActs(TK).some(isCardioAct);pc.innerHTML+=`<p class="pcnote"><b>${cd?'✓ ':''}Then ${esc(tp.plus.t.toLowerCase())}:</b> ${esc(tp.plus.txt||'')}</p>`}
   const ta_=dayActs(TK);if(ta_.length)pc.innerHTML+=`<p style="margin-top:8px">Logged today: ${esc(ta_.map(a=>`${a.name} ${a.min>=90?Math.round(a.min/60*10)/10+' h':a.min+' min'}`).join(', '))}</p>`;
   if(!post&&!NEEDS_SETUP)pc.innerHTML+=`<button class="btn sec" type="button" data-else>Did something else</button>`;
   if(typeof renderRecap==='function')renderRecap();
@@ -1024,7 +1026,7 @@ ${HP&&PR.tracker!=='none'?`<h3 style="font-size:19px;margin-top:18px">Tracker da
   const ks=document.getElementById('kSave');
   if(ks)ks.onclick=async()=>{const v=document.getElementById('kIn').value.trim();if(!/^sk-ant-/.test(v)){toast('That doesn’t look like an Anthropic key');return}
     try{localStorage.setItem('recomp-key',v)}catch(e){}ks.textContent='Checking…';
-    try{await apiJSON('Reply with only this JSON: {"ok":true}');toast('Smart lookup is on')}catch(e){toast('Key didn’t work: '+String(e.message).slice(0,60));try{localStorage.removeItem('recomp-key')}catch(_){}}
+    try{await apiJSON('Reply with only this JSON: {"ok":true}');toast('Smart lookup is on')}catch(e){const bad=/^40[13]/.test(String(e.message));toast(bad?'That key was turned down. Check it and paste it again.':whyFail(e)+' Your key is saved.');if(bad)try{localStorage.removeItem('recomp-key')}catch(_){}}
     renderSettings()};
   const ca=document.getElementById('cAdd');if(ca)ca.onclick=()=>{S.prefs.am=document.getElementById('cTime').value||'07:30';save();addCalendar()};
   box.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>{S.prefs.theme=b.dataset.theme;save();applyTheme();haptic('light');renderSettings();renderRings();widgetPush()});
@@ -1140,7 +1142,7 @@ async function runLog(){
   let res=null;
   if(CL.sample){try{const v=await CL.sample.json(aiPrompt(text),{modelTier:'default'});res={entries:cleanEntries(v),reply:(v&&typeof v.reply==='string'?v.reply:'').slice(0,300)}}
     catch(e){if(e&&e.code==='not_granted')CL.sample=null;else if(e&&e.code==='rate_limited')toast('Busy right now. Using the quick estimate.')}}
-  if(!res&&getKey()){try{const v=await apiJSON(aiPrompt(text));res={entries:cleanEntries(v),reply:(v&&typeof v.reply==='string'?v.reply:'').slice(0,300)}}catch(e){LOG.why=/^40[13]/.test(e.message)?'key':'net';toast(LOG.why==='key'?'Claude rejected the API key. Using the quick estimate.':'Smart lookup failed. Using the quick estimate.')}}
+  if(!res&&getKey()){try{const v=await apiJSON(aiPrompt(text));res={entries:cleanEntries(v),reply:(v&&typeof v.reply==='string'?v.reply:'').slice(0,300)}}catch(e){LOG.why=/^40[13]/.test(e.message)?'key':'net';toast(whyFail(e)+' Using the quick estimate.')}}
   if(res&&!res.entries.length){const l=localParse(text);if(l.entries.length)res={entries:l.entries,reply:l.reply,local:true}}
   if(!res){const l=localParse(text);res={entries:l.entries,reply:l.reply,local:true,why:LOG.why}}
   LOG.why=null;res.src=text;LOG.busy=false;LOG.draft=res;paintLog();
@@ -1419,7 +1421,7 @@ function localPlan(p){
   if(core)slotsA.push('core');if((p.acts||[]).some(a=>['climb','ruck','milsim','backpack','hike'].includes(a)))slotsB.splice(slotsB.length-1,0,'grip');if(glutes&&p.minutes>=40)slotsB.splice(1,0,'squat');
   const mk=sl=>sl.map(s=>Array.isArray(s)?s.map(x=>pick(x,p,used)).filter(Boolean):[pick(s,p,used)].filter(Boolean)).filter(g=>g.length);
   const workouts={A:mk(slotsA),B:mk(slotsB)};
-  const lift=(p.lift&&p.lift.length?p.lift:[0,2,4]).slice().sort();const cardio=(p.cardio||[]).filter(d=>!lift.includes(d));
+  const lift=(p.lift&&p.lift.length?p.lift:[0,2,4]).slice().sort();const cardio=(p.cardio||[]).filter(d=>!lift.includes(d)),both=(p.cardio||[]).filter(d=>lift.includes(d));
   const fins=[];if((p.goal==='lose'||p.goal==='fit'||p.goal==='tone')){if(p.eq.includes('bike'))fins.push('sprints');if(p.eq.includes('rower'))fins.push('row');if(p.eq.includes('bike')&&p.eq.includes('mball'))fins.push('circuit');if(p.eq.includes('tread'))fins.push('incline');if(!fins.length)fins.push('body')}
   const ck=p.eq.includes('ruck')?{t:'Ruck day',txt:`${p.ruckLb||30} lb, 45–60 min at a brisk pace.`}:p.eq.includes('tread')?{t:'Incline walk',txt:'30–45 min on the treadmill at a steep incline, brisk enough to talk in short sentences.'}:p.eq.includes('bike')?{t:'Easy bike',txt:'30–40 min steady on the bike.'}:{t:'Brisk walk',txt:'30–45 min outside at a brisk pace.'};
   // 3 lift days: one day alternates A/B by week. Put it where it never lands the same workout on back-to-back days.
@@ -1427,7 +1429,8 @@ function localPlan(p){
   if(lift.length===3){pat=['A','B','alt'];if(lift[2]-lift[1]===1&&lift[1]-lift[0]>1)pat=['alt','B','A']}
   const week=[];let li=0;
   for(let d=0;d<7;d++){
-    if(lift.includes(d)){const wo=pat[li];week.push({type:'lift',wo,fin:fins.length?fins[li%fins.length]:null,finFrom:li===1&&fins.length?3:undefined});li++}
+    // a lift day that's also a cardio day: cardio after the lift, in place of the finisher
+    if(lift.includes(d)){const wo=pat[li],pl=both.includes(d);week.push(Object.assign({type:'lift',wo,fin:!pl&&fins.length?fins[li%fins.length]:null,finFrom:!pl&&li===1&&fins.length?3:undefined},pl?{plus:{t:ck.t.replace(/ day$/i,''),txt:'20–30 min after lifting, easy to moderate.'}}:{}));li++}
     else if(cardio.includes(d))week.push(Object.assign({type:'cardio'},ck));
     else week.push({type:'rest',t:'Rest day',txt:`Off, or an easy walk. Still aim for ${p.goal==='lose'?'10,000':'8,000'} steps.`});
   }
@@ -1436,7 +1439,7 @@ function localPlan(p){
     for(let i=0;i<=3;i++){const d=addDays(st,Math.round((en-st)/864e5*i/3));cps.push([key(d),Math.round((p.wt+(g-p.wt)*i/3)*2)/2])}}
   const weeks=p.weeks||12;
   return {v:1,by:'rules',builtAt:TK,start:p.start,end:key(en),title:`${weeks}-week ${GOALS[p.goal]||'training'} plan`,
-    summary:`${lift.length} lifting days a week with two full-body workouts${cardio.length?`, ${cardio.length} cardio day${cardio.length>1?'s':''}`:''}, built from the gear you have.`,
+    summary:`${lift.length} lifting days a week with two full-body workouts${cardio.length?`, ${cardio.length} cardio day${cardio.length>1?'s':''}`:''}${both.length?`, cardio after lifting on ${listJoin(both.map(d=>DAYL[d]))}`:''}, built from the gear you have.`,
     workouts,week,sets:{n:p.exp==='new'?2:3,ramp:2,rampWeeks:p.exp==='experienced'?0:2,deload:weeks>=10?[Math.round(weeks*0.6)]:[]},
     kcal:t.kcal,protein:t.protein,steps:p.goal==='lose'?10000:8000,sleep:7,window:p.eat==='omad'?'One meal':p.eat==='16:8'?'16:8':'3 meals',warmup:p.eq.includes('rower')?'5 min of easy rowing':p.eq.includes('bike')?'5 min easy on the bike':'5 min of brisk marching and arm circles',
     checkpoints:cps,rate:t.rate,tips:[],replaced:{}};
@@ -1451,7 +1454,7 @@ Eating: ${p.eat==='omad'?'one meal a day':p.eat==='16:8'?'16:8 window':'regular 
 Other activities they do: ${(p.acts||[]).map(a=>(ACTS.find(x=>x[0]===a)||[a,a])[1]).join(', ')||'none given'}. Coming up: ${(S.events||[]).filter(e=>e.end>=TK).map(e=>`${e.name} ${e.start}${e.end!==e.start?' to '+e.end:''}${e.load?` (${e.load} lb load)`:''}`).join('; ')||'nothing scheduled'}.
 Never use these exercises: ${(p.avoid||[]).map(id=>EX[id]?EX[id].n:id).join(', ')||'none'}. Injuries / limits / dislikes: ${p.limits||'none'}.${p.about?`\nTheir setup answers, in their own words:\n${p.about}`:''}`}
 const PLAN_JSON=`{"title":"","summary":"two sentences on why this plan fits them","workouts":{"A":[["id"],["id","id"]],"B":[["id"]]},
-"week":[{"type":"lift","wo":"A","fin":"sprints|row|circuit|incline|body|null","finFrom":1},{"type":"cardio","t":"short title","txt":"what to do, one sentence"},{"type":"rest","t":"Rest day","txt":""}],
+"week":[{"type":"lift","wo":"A","fin":"sprints|row|circuit|incline|body|null","finFrom":1,"plus":null},{"type":"cardio","t":"short title","txt":"what to do, one sentence"},{"type":"rest","t":"Rest day","txt":""}],
 "sets":{"n":3,"ramp":2,"rampWeeks":2,"deload":[8]},"kcal":{"rest":0,"lift":0,"floor":0},"protein":0,"steps":0,"checkpoints":[["YYYY-MM-DD",0]],"tips":["short rule for adjusting"]}`;
 function planPrompt(p,t,extra){
   return `You are a certified personal trainer and nutrition coach building a home-gym plan inside a phone app. Design the plan for this person.
@@ -1462,7 +1465,7 @@ ${libForPrompt(p)}
 Finishers available: sprints (bike), row (rower), circuit (bike + med ball), incline (treadmill), body (no gear). Only use ones their gear allows.
 Rules:
 - Exactly two full-body workouts, A and B, each 5–8 groups. A group is 1 exercise, or 2–3 ids done back to back as a superset (good for small arm/shoulder moves). Fit the session length. Cover legs, push, pull and core across the week, and lean toward their focus areas and goal.
-- "week" has 7 entries, Monday first. Lifting days get "wo":"A","B" or "alt" (alternates A and B by week; use it when there are 3 lifting days). Put cardio on their cardio days, rest on the others.
+- "week" has 7 entries, Monday first. Lifting days get "wo":"A","B" or "alt" (alternates A and B by week; use it when there are 3 lifting days). Put cardio on their cardio days, rest on the others. When a day is both a lifting day and a cardio day, make it a lift day with "plus":{"t":"short cardio title","txt":"what to do after lifting, one sentence"} and "fin":null; otherwise "plus" is null.
 - New lifters: 2 sets for the first 2 weeks. Use a deload week (one fewer set, no finisher) around 60% of the way through plans of 10+ weeks.
 - checkpoints: start, two midpoints and the end date with realistic target weights (lose about 0.5–1% of body weight a week at most). Empty list if weight is not the goal.
 - Work with their other activities: a regular weekend hike or ride can be a cardio day, climbing wants pulling and grip work, rucking and multi-day events want loaded carries, legs and progressive rucks, snow sports want legs and core. Build up toward any event coming up.
@@ -1478,7 +1481,8 @@ function cleanPlan(v,p,fallback){
     if(w.A&&w.B)P.workouts=w}
   if(Array.isArray(v.week)&&v.week.length===7){const wk=v.week.map((d,i)=>{d=d||{};const type=['lift','cardio','rest'].includes(d.type)?d.type:'rest';
       if(type==='lift'){const wo=d.wo==='alt'?'alt':String(d.wo||'A').toUpperCase().slice(0,1);const fin=d.fin&&HIIT[d.fin]&&(!HIIT[d.fin].eq||p.eq.includes(HIIT[d.fin].eq))?d.fin:null;
-        return {type,wo:P.workouts[wo]||wo==='alt'?wo:'A',fin,finFrom:Number.isFinite(+d.finFrom)&&+d.finFrom>1?+d.finFrom:undefined}}
+        const plus=d.plus&&typeof d.plus==='object'&&d.plus.t?{t:String(d.plus.t).slice(0,30),txt:String(d.plus.txt||'').slice(0,140)}:undefined;
+        return {type,wo:P.workouts[wo]||wo==='alt'?wo:'A',fin:plus?null:fin,finFrom:!plus&&Number.isFinite(+d.finFrom)&&+d.finFrom>1?+d.finFrom:undefined,plus}}
       return {type,t:String(d.t||(type==='cardio'?'Cardio':'Rest day')).slice(0,30),txt:String(d.txt||'').slice(0,140)}});
     if(wk.some(d=>d.type==='lift'))P.week=wk}
   if(v.sets){const n=Math.round(+v.sets.n);if(n>=2&&n<=5)P.sets.n=n;const r=Math.round(+v.sets.ramp);if(r>=1&&r<=n)P.sets.ramp=r;const rw=Math.round(+v.sets.rampWeeks);if(rw>=0&&rw<=4)P.sets.rampWeeks=rw;
@@ -1496,16 +1500,27 @@ function cleanPlan(v,p,fallback){
   P.by='claude';return P;
 }
 let LASTERR='';
+function whyFail(e){const m=String(e&&(e.message||e.code)||e||'');
+  if(e&&e.code==='rate_limited'||/^429/.test(m))return 'Claude is busy right now. Try again in a minute.';
+  if(/^40[13]/.test(m))return 'Claude turned down your API key. Check it in Settings on the Progress tab.';
+  if(/credit|billing|balance/i.test(m))return 'Your Anthropic account is out of credit. Add some at console.anthropic.com.';
+  if(/^404|model/i.test(m)&&/^4/.test(m))return 'Your API key can’t use this Claude model ('+m.slice(0,80)+').';
+  if(/^(5\d\d)|overloaded/i.test(m))return 'Claude is overloaded right now. Try again in a minute.';
+  if(/timed out/.test(m))return 'Claude took too long to answer. Try again.';
+  if(/offline/.test(m))return 'No internet connection reached Claude. Check your signal or Wi-Fi.';
+  if(/JSON|Unexpected|no JSON/i.test(m))return 'Claude’s answer came back cut off. Try again.';
+  if(e&&e.code==='not_granted')return 'Claude access isn’t turned on for this page.';
+  return 'Claude didn’t answer ('+m.slice(0,80)+').'}
 async function askClaude(prompt,big){
   if(CL.sample){try{return await CL.sample.json(prompt,{modelTier:big?'default':'quick'})}catch(e){LASTERR=e&&(e.code||e.message)||'error';if(e&&e.code==='not_granted')CL.sample=null;if(!getKey())throw e}}
-  if(getKey())return await apiJSON(prompt,big?'claude-sonnet-5-5':'claude-haiku-5-5',big?6000:1500);
+  if(getKey()){try{return await apiJSON(prompt,big?'claude-sonnet-5-5':'claude-haiku-5-5',big?6000:2500)}catch(e){LASTERR=e&&e.message||'error';throw e}}
   return null;
 }
 const smartOn=()=>!!(CL.sample||getKey());
 async function buildPlan(p,extra){
   const fb=localPlan(p);if(!smartOn())return fb;
   try{const v=await askClaude(planPrompt(p,calcTargets(p),extra),true);const P=cleanPlan(v,p,fb);P.end=fb.end;P.start=fb.start;P.rate=fb.rate;return P}
-  catch(e){toast('Claude could not build it just now. Using the built-in plan.');return fb}
+  catch(e){fb.failWhy=whyFail(e);return fb}
 }
 function progressText(){
   const L=[];const wk=[...Array(28)].map((_,i)=>key(addDays(today,-i)));
@@ -1589,14 +1604,14 @@ ${mode==='none'?`<label class="ql" for="suKey">Anthropic API key <span class="no
 <label class="ql" for="suExtra">Anything else Claude should know? <span class="note">(optional)</span></label><textarea class="qi" id="suExtra" rows="2" placeholder="e.g. I want to see my abs, I get bored easily"></textarea>
 <div class="cta"><button class="btn" type="button" data-su-go="build">Build my plan</button></div>`;
   }else if(st===6){T.textContent='Building';b.innerHTML=`<div class="big" style="font-size:44px;margin-top:20vh">…</div><p class="sub2">${smartOn()?'Claude is putting your plan together. This takes about 20 seconds.':'Putting your plan together.'}</p>`;
-  }else{T.textContent='Your plan';b.innerHTML=planPreview(SU.plan,p)+`<div class="cta"><button class="btn" type="button" data-su-go="accept">${SU.mode==='revise'?'Use this plan':'Start this plan'}</button></div>
+  }else{T.textContent='Your plan';b.innerHTML=(SU.plan.failWhy&&smartOn()?`<div class="retry"><p>${esc(SU.plan.failWhy)} This is the built-in plan for now.</p><button type="button" class="btn" data-su-go="rebuild">Try Claude again</button></div>`:'')+planPreview(SU.plan,p)+`<div class="cta"><button class="btn" type="button" data-su-go="accept">${SU.mode==='revise'?'Use this plan':'Start this plan'}</button></div>
 <label class="ql" for="suChange">Want something different?</label><textarea class="qi" id="suChange" rows="2" placeholder="e.g. more glutes, no barbell squats, shorter workouts"></textarea>
 <div class="cta"><button class="btn ghost" type="button" data-su-go="rebuild">${smartOn()?'Ask Claude to change it':'Rebuild'}</button>${SU.mode!=='new'?'<button class="lnk" type="button" data-su-go="cancel">Keep my current plan</button>':''}</div>`}
   const vw='f'+SU.step;if(SU._vw!==vw){b.scrollTop=0;SU._vw=vw}
 }
 function planPreview(P,p){
   const woName=wo=>wo==='alt'?'A or B (alternating weeks)':wo;
-  const days=P.week.map((d,i)=>`<li><b>${DAY[i]}</b><span>${d.type==='lift'?`Workout ${woName(d.wo)}${d.fin&&HIIT[d.fin]?`, then ${HIIT[d.fin].n.toLowerCase()}${d.finFrom?` from week ${d.finFrom}`:''}`:''}`:esc(d.t+(d.txt?': '+d.txt:''))}</span></li>`).join('');
+  const days=P.week.map((d,i)=>`<li><b>${DAY[i]}</b><span>${d.type==='lift'?`Workout ${woName(d.wo)}${d.fin&&HIIT[d.fin]?`, then ${HIIT[d.fin].n.toLowerCase()}${d.finFrom?` from week ${d.finFrom}`:''}`:''}${d.plus?`, then ${esc(d.plus.t.toLowerCase())}`:''}`:esc(d.t+(d.txt?': '+d.txt:''))}</span></li>`).join('');
   const wl=wo=>`<div class="pv"><h3>Workout ${wo}</h3><ol>${P.workouts[wo].map(g=>`<li>${g.map(id=>esc(EX[id].n)).join(' <span class="note">+</span> ')}</li>`).join('')}</ol></div>`;
   return `<h2>${esc(P.title||'Your plan')}</h2><p class="sub2" style="text-align:left">${esc(P.summary||'')}</p>
 ${P.changes&&P.changes.length?`<div class="say2"><b>What changed:</b><ul style="margin:4px 0 0 18px;padding:0">${P.changes.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div>`:''}
@@ -1619,7 +1634,7 @@ function suCheck(){const p=SU.p;
 document.getElementById('setup').addEventListener('click',async ev=>{
   const c=ev.target.closest('[data-su]');const p=SU.p;
   if(c){suRead();const f=c.dataset.su,v=c.dataset.v;const num=/^\d+$/.test(v)?+v:v;
-    if(Array.isArray(p[f])){const i=p[f].indexOf(num);if(i>=0)p[f].splice(i,1);else p[f].push(num);if(f==='lift')p.cardio=p.cardio.filter(x=>x!==num);if(f==='cardio')p.lift=p.lift.filter(x=>x!==num)}
+    if(Array.isArray(p[f])){const i=p[f].indexOf(num);if(i>=0)p[f].splice(i,1);else p[f].push(num);}
     else p[f]=num;
     if(f==='goals')p.goal=primaryGoal(p.goals);
     if(f==='startMode')p.start=num==='today'?TK:key(addDays(today,(7-DOW)%7||7));
@@ -1628,7 +1643,7 @@ document.getElementById('setup').addEventListener('click',async ev=>{
   const g=ev.target.closest('[data-su-go]');if(!g)return;const a=g.dataset.suGo;
   if(a==='anext'||a==='abuild'||a==='aretry'){aiGo(a);return}
   if(a==='aikey'){const k=document.getElementById('suKey0');const v=k&&k.value.trim();if(!/^sk-ant-/.test(v||'')){toast('That doesn’t look like an Anthropic key');return}
-    try{localStorage.setItem('recomp-key',v)}catch(e){}g.textContent='Checking…';try{await apiJSON('Reply with only this JSON: {"ok":true}');SU.phase='ai';SU.a=0;toast('Claude is on');paintSU()}catch(e){try{localStorage.removeItem('recomp-key')}catch(_){}toast('Key didn’t work');g.textContent='Use Claude'}return}
+    try{localStorage.setItem('recomp-key',v)}catch(e){}g.textContent='Checking…';try{await apiJSON('Reply with only this JSON: {"ok":true}');SU.phase='ai';SU.a=0;toast('Claude is on');paintSU()}catch(e){const bad=/^40[13]/.test(String(e.message));if(bad)try{localStorage.removeItem('recomp-key')}catch(_){}toast(bad?'That key was turned down. Check it and paste it again.':whyFail(e));g.textContent='Use Claude'}return}
   if(a==='next'){suRead();const er=suCheck();if(er){toast(er);return}SU.step++;paintSU()}
   else if(a==='build'||a==='rebuild'){
     const k=document.getElementById('suKey');if(k&&k.value.trim().startsWith('sk-ant-')){try{localStorage.setItem('recomp-key',k.value.trim())}catch(e){}}
@@ -1639,7 +1654,7 @@ document.getElementById('setup').addEventListener('click',async ev=>{
       else{if(SU.p.startMode==='today')SU.p.start=TK;SU.plan=await buildPlan(SU.p,[SU.extra,a==='rebuild'?extra:''].filter(Boolean).join('\n'))}}
     catch(e){toast('That did not work. Try again.');SU.busy=false;SU.step=SU.plan?7:back;paintSU();return}
     SU.busy=false;SU.step=7;paintSU()}
-  else if(a==='accept'){const P=SU.plan;if(!P)return;
+  else if(a==='accept'){const P=SU.plan;if(!P)return;delete P.failWhy;
     if(SU.mode!=='revise'){S.profile=Object.assign({},SU.p,{created:S.profile&&S.profile.created||TK})}
     if(S.plan){S.planHist=(S.planHist||[]).slice(-4);S.planHist.push(S.plan)}
     if(SU.mode!=='revise')S.prefs.tgt=null;
@@ -1682,7 +1697,7 @@ ${q.tracker?`<div class="ql">Fitness tracker</div><div class="opts">${[['garmin'
   else{T.textContent='Check this';
     const fi=Math.floor((p.ht||66)/12),inch=(p.ht||66)%12;
     b.innerHTML=`<h2>Here’s what I got</h2><p class="sub2">Fix anything that’s off, then I’ll build the plan.</p>
-${SU.note?`<div class="say2">${esc(SU.note)}</div>`:''}
+${SU.parsed==='local'&&smartOn()?`<div class="retry"><p>${esc(SU.note||'Claude didn’t answer, so the app read your answers itself.')}</p><button type="button" class="btn" data-su-go="aretry">Try Claude again</button></div>`:SU.note?`<div class="say2">${esc(SU.note)}</div>`:''}
 <div class="row3"><label class="ql">Name<input class="qi" id="cName" value="${esc(p.name||'')}"></label><label class="ql">Age<input class="qi" id="cAge" type="number" inputmode="numeric" value="${p.age||''}"></label><label class="ql">Weight<input class="qi" id="cWt" type="number" inputmode="decimal" step="0.1" value="${p.wt||''}" placeholder="lb"></label></div>
 <div class="row3" style="grid-template-columns:1.6fr 1fr 0.8fr"><label class="ql">Height<span class="hrow"><select class="qi" id="cFt">${[4,5,6,7].map(x=>`<option ${x===fi?'selected':''}>${x}</option>`).join('')}</select><small>ft</small><select class="qi" id="cIn">${[...Array(12).keys()].map(x=>`<option ${x===inch?'selected':''}>${x}</option>`).join('')}</select><small>in</small></span></label>
 <label class="ql">Goal weight<input class="qi" id="cGw" type="number" inputmode="decimal" value="${p.goalWt||''}" placeholder="optional"></label><label class="ql">Weeks<input class="qi" id="cWk" type="number" inputmode="numeric" value="${p.weeks||12}"></label></div>
@@ -1695,7 +1710,7 @@ ${SU.note?`<div class="say2">${esc(SU.note)}</div>`:''}
 <div class="ql">Start</div><div class="opts">${chip('startMode','today','Today',p.startMode==='today')}${DOW?chip('startMode','monday','Next Monday',p.startMode==='monday'):''}</div>
 <label class="ql" for="cLim">Work around</label><textarea class="qi" id="cLim" rows="2">${esc(p.limits||'')}</textarea>
 ${(p.avoid||[]).length?`<div class="ql">Leaving out</div><div class="opts">${p.avoid.map(id=>`<button type="button" class="chp" data-unav="${esc(id)}" aria-pressed="true">${esc(EX[id]?EX[id].n:id)} ✕</button>`).join('')}</div>`:''}
-${SU.parsed==='local'&&smartOn()?'<p style="margin:12px 0 0"><button type="button" class="lnkb" data-su-go="aretry">Try reading it with Claude again</button></p>':''}<div class="cta"><button class="btn" type="button" data-su-go="abuild">Looks right, build my plan</button></div>`}
+<div class="cta"><button class="btn" type="button" data-su-go="abuild">Looks right, build my plan</button></div>`}
   const vw='a'+SU.a;if(SU._vw!==vw){b.scrollTop=0;SU._vw=vw}
 }
 function aiRead(){const p=SU.p,v=id=>{const e=document.getElementById(id);return e?e.value:null};
@@ -1727,7 +1742,7 @@ function localAbout(p){
   const days=D.map((r,i)=>r.test(w)?i:-1).filter(i=>i>=0);
   if(days.length){const segs=w.split(/[.;,]|\band then\b|\bplus\b/);const ld=[],cd=[];
     segs.forEach(sg=>{const ds=D.map((r,i)=>r.test(sg)?i:-1).filter(i=>i>=0);(/ruck|walk|run|cardio|bike|hike|swim|jog|treadmill|row\b/.test(sg)&&!/lift|weights|workout/.test(sg)?cd:ld).push(...ds)});
-    p.lift=ld.length>=2?[...new Set(ld)]:days.slice(0,3);p.cardio=[...new Set(cd.length?cd:days)].filter(d=>!p.lift.includes(d));got++}
+    p.lift=ld.length>=2?[...new Set(ld)]:days.slice(0,3);p.cardio=[...new Set(cd.length?cd:days.filter(d=>!p.lift.includes(d)))];got++}
   else{m=n(/(\d)\s*(?:x|times|days)/,w);if(m){const k=Math.min(6,Math.max(2,+m[1]));p.lift=[[0,3],[0,2,4],[0,1,3,4],[0,1,2,3,4],[0,1,2,3,4,5]][k-2];p.cardio=[];got++}}
   m=n(/(\d{2})\s*(?:-|–|to)\s*(\d{2})\s*min/,w);if(m)p.minutes=Math.round((+m[1]+ +m[2])/2);else{m=n(/(\d{2,3})\s*min/,w)||n(/(\d)\s*(?:hour|hr)/,w);if(m)p.minutes=/hour|hr/.test(m[0])?+m[1]*60:+m[1]}
   if(/never|new to|beginner|first time|haven'?t lifted/.test(all))p.exp='new';else if(/years|experienced|lifted for|competit/.test(w))p.exp='experienced';
@@ -1757,7 +1772,7 @@ Return ONLY JSON: {"name":"","sex":"m|f|null","age":0,"ht":0,"wt":0,"goal":"","g
   if(Array.isArray(v.goals)){const g=v.goals.filter(x=>GOALS[x]);if(g.length)p.goals=g}if(GOALS[v.goal]&&!(p.goals||[]).length)p.goals=[v.goal];p.goal=primaryGoal(p.goals)||(GOALS[v.goal]?v.goal:p.goal);
   if(Array.isArray(v.activities))p.acts=[...new Set(v.activities.filter(a=>ACTS.some(x=>x[0]===a)))];p.weeks=num(v.weeks,4,52)||p.weeks||12;
   if(Array.isArray(v.focus))p.focus=v.focus.filter(x=>['glutes','arms','core','back','cardio'].includes(x));
-  const L=days(v.lift);if(L.length>=1)p.lift=L;p.cardio=days(v.cardio).filter(d=>!p.lift.includes(d));
+  const L=days(v.lift);if(L.length>=1)p.lift=L;p.cardio=days(v.cardio);
   p.minutes=num(v.minutes,15,120)||p.minutes;if(['new','some','experienced'].includes(v.exp))p.exp=v.exp;if(['regular','16:8','omad'].includes(v.eat))p.eat=v.eat;
   if(typeof v.limits==='string')p.limits=v.limits.slice(0,400);if(Array.isArray(v.avoid))p.avoid=[...new Set([...(p.avoid||[]),...v.avoid.filter(id=>EX[id])])];
   if(v.startMode==='today'||v.startMode==='monday')p.startMode=DOW===0?'today':v.startMode;
@@ -1768,9 +1783,9 @@ async function aiGo(a){
   if(a==='anext'){aiRead();if(SU.a===0&&!SU.p.fig){toast('Pick a body type for the pictures');return}
     const q=AIQ[SU.a];if(!q.gear&&!((SU.ans||{})[q.k]||'').trim()){toast('Type a few words, or tap Next again to skip');if(!SU.warned){SU.warned=q.k;return}}
     SU.warned=null;SU.a++;
-    if(SU.a===AIQ.length){SU.busy=true;paintAI();try{await aiParse();SU.parsed='claude'}catch(e){const got=localAbout(SU.p);SU.parsed='local';SU.note=`Claude couldn’t be reached${e&&e.code==='rate_limited'?' (busy right now)':''}, so the app read your answers itself and filled in what it could. Check each field below.`;if(!got)SU.note='Claude couldn’t be reached and the app couldn’t find numbers in your answers. Fill in the fields below, or go back and try again in a minute.'}SU.busy=false;SU.a=AIQ.length+1}
+    if(SU.a===AIQ.length){SU.busy=true;paintAI();try{await aiParse();SU.parsed='claude'}catch(e){const got=localAbout(SU.p);SU.parsed='local';const why=whyFail(e);SU.note=`${why} The app read your answers itself and filled in what it could, so check each field below.`;if(!got)SU.note=`${why} The app couldn’t find numbers in your answers either, so fill in the fields below or try again.`}SU.busy=false;SU.a=AIQ.length+1}
     paintAI()}
-  else if(a==='aretry'){aiRead();SU.a=AIQ.length;SU.busy=true;paintAI();try{await aiParse();SU.parsed='claude'}catch(e){toast('Still can’t reach Claude. The fields below are what the app read.')}SU.busy=false;SU.a=AIQ.length+1;paintAI()}
+  else if(a==='aretry'){aiRead();SU.a=AIQ.length;SU.busy=true;paintAI();try{await aiParse();SU.parsed='claude';SU.note='';toast('Claude read your answers')}catch(e){SU.note=whyFail(e)+' The fields below are what the app read.';toast('Still no answer from Claude')}SU.busy=false;SU.a=AIQ.length+1;paintAI();const gb=document.querySelector('#setup .gb');if(gb)gb.scrollTop=0}
   else if(a==='abuild'){aiRead();const p=SU.p;
     if(!p.fig){toast('Pick male or female');return}if(!(p.age>=13))return toast('Add your age');if(!(p.wt>=80))return toast('Add your weight');if(!(p.goals||[]).length)return toast('Pick at least one goal');if(p.lift.length<2)return toast('Pick at least 2 lifting days');
     SU.extra=`In their own words:\n${aboutText()}`;SU.phase='form';SU.busy=true;SU.step=6;paintSU();
@@ -1800,7 +1815,7 @@ ${(PR.avoid||[]).length?`<h3 style="font-size:16px;margin-top:16px">Moves you ne
     const rep=PL.replaced[id];if(rep){PL.workouts=JSON.parse(JSON.stringify(PL.workouts).split(`"${rep}"`).join(`"${id}"`));delete PL.replaced[id]}
     S.profile=PR;S.plan=PL;save();toast(`${EX[id]?EX[id].n:id} is back`);setTimeout(()=>location.reload(),300)});
   // program details
-  const wd=document.getElementById('week');if(wd)wd.innerHTML=PL.week.map((d,i)=>`<li class="${i===DOW?'on':''}"><b>${DAY[i]}</b><span>${esc(d.type==='lift'?`Workout ${d.wo==='alt'?'A or B (alternating weeks)':d.wo}${d.fin&&HIIT[d.fin]?`, then ${HIIT[d.fin].n.toLowerCase()}${d.finFrom?` (from week ${d.finFrom})`:''}`:''}`:d.t+(d.txt?': '+d.txt:''))}</span></li>`).join('');
+  const wd=document.getElementById('week');if(wd)wd.innerHTML=PL.week.map((d,i)=>`<li class="${i===DOW?'on':''}"><b>${DAY[i]}</b><span>${esc(d.type==='lift'?`Workout ${d.wo==='alt'?'A or B (alternating weeks)':d.wo}${d.fin&&HIIT[d.fin]?`, then ${HIIT[d.fin].n.toLowerCase()}${d.finFrom?` (from week ${d.finFrom})`:''}`:''}${d.plus?`, then ${d.plus.t.toLowerCase()}${d.plus.txt?` (${d.plus.txt.replace(/\.$/,'')})`:''}`:''}`:d.t+(d.txt?': '+d.txt:''))}</span></li>`).join('');
   const pr=document.getElementById('progRules');if(pr)pr.innerHTML=[`<li><b>Calories:</b> ${fmtN(PL.kcal.rest)} on rest and cardio days, ${fmtN(PL.kcal.lift)} on lifting days. Never below ${fmtN(PL.kcal.floor)}. From week 3 the app adjusts these from your weigh-ins.</li>`,
     `<li><b>Protein:</b> ${PROT} g or more.</li>`,`<li><b>Steps:</b> ${fmtN(PL.steps||8000)}+. <b>Sleep:</b> ${PL.sleep||7} hours+.</li>`,`<li><b>Warm-up:</b> ${esc(PL.warmup||'5 minutes easy')}.</li>`,
     `<li><b>Sets:</b> ${PL.sets.rampWeeks?`${PL.sets.ramp} per exercise in weeks 1–${PL.sets.rampWeeks}, then `:''}${PL.sets.n}.${(PL.sets.deload||[]).length?` Week ${PL.sets.deload.join(', ')}: deload, one set fewer and no finisher.`:''}</li>`,
@@ -1904,6 +1919,8 @@ function ruleAdjust(){
   if(jd&&!evOn(TK)){if(out.today==='keep'&&tpl.wo){out.today='rest';out.notes.push(`Recovery day after ${jd.name}. Skip the lift, walk, stretch and eat normally. The plan picks back up tomorrow.`)}else out.notes.push(`Recovery after ${jd.name}: eat at maintenance and take it easy.`);out.kcal=Math.max(out.kcal,150)}
   const big=dayActs(yk).filter(a=>a.min>=150||a.kcal>=900);
   if(big.length&&!jd){const a=big[0];out.notes.push(`Big ${a.name.toLowerCase()} day yesterday.${tpl.wo?' Legs will be tired: same weights as last time on squats and hinges, no new records.':' Take it easy today.'}`);if(yf.n&&yf.kcal<tgt+200&&out.kcal<=0)out.kcal=Math.max(out.kcal,150)}
+  // lifted yesterday but skipped the cardio that went with it
+  if(yp.plus&&liftDone(yk)&&!dayActs(yk).some(isCardioAct)&&tpl.wo&&!out.extra){out.extra=`${yp.plus.t.toLowerCase()} after lifting, 15–20 min`;out.notes.push(`Yesterday's ${yp.plus.t.toLowerCase()} after lifting didn't get logged. Add ${out.extra} today if you can.`)}
   // skipped cardio yesterday
   if(yp.cardio&&!dayActs(yk).some(isCardioAct)&&!liftDone(yk)){
     if(out.today==='keep'&&!tpl.wo&&!tpl.holiday){out.today='cardio';out.cardio={t:yp.t,txt:yp.txt};out.notes.push(`Yesterday's ${yp.t.toLowerCase()} didn't happen, so it moves to today.`)}
@@ -2584,7 +2601,7 @@ const WG=NATIVE&&window.Capacitor&&Capacitor.Plugins?Capacitor.Plugins.RecompWid
 function widgetPush(){if(!WG)return;clearTimeout(wgT);wgT=setTimeout(()=>{try{
   const tp=dayPlan(today),s=weekStats(addDays(today,-DOW)),done=liftDone(TK);
   const title=NEEDS_SETUP?'Set up your plan':today>END?'Plan complete':tp.wo?(done?`Workout ${tp.wo} done`:tp.t):tp.t;
-  const sub=NEEDS_SETUP?'Open Recomp to build your workouts.':tp.wo?(done?'Nice work. Log your food tonight.':`${setsFor(tp.w)} sets each. Tap Start when you're ready.`):(tp.txt||'Hit your steps and protein.');
+  const sub=NEEDS_SETUP?'Open Recomp to build your workouts.':tp.wo?(done?'Nice work. Log your food tonight.':`${setsFor(tp.w)} sets each${tp.plus?`, then ${tp.plus.t.toLowerCase()}`:''}. Tap Start when you're ready.`):(tp.txt||'Hit your steps and protein.');
   const pct=(a,b)=>Math.round(Math.min(1,b?a/b:0)*100);
   const stats=NEEDS_SETUP||today<START||today>END?[]:[{l:'Lifts',v:`${Math.min(s.lifts,s.planned)}/${s.planned}`,p:pct(s.lifts,s.planned)},{l:'Protein',v:`${s.prot}/7`,p:pct(s.prot,7)},F('water')?{l:'Water',v:`${S.water[TK]||0}/${waterGoal()}`,p:pct(S.water[TK]||0,waterGoal())}:{l:'Weigh-ins',v:`${s.wts}/7`,p:pct(s.wts,7)}];
   WG.update({data:JSON.stringify({date:TK,week:NEEDS_SETUP?'Recomp':`Week ${WK} of ${WEEKS}${PR.name?' · '+PR.name:''}`,title,sub,canStart:!!(tp.wo&&!done&&!NEEDS_SETUP),theme:S.prefs.theme||'',stats})}).catch(()=>{})}catch(e){}},400)}
