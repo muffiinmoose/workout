@@ -379,6 +379,8 @@ ul.pts{margin:0;padding-left:18px;display:grid;gap:6px}
 .fwarn{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--card2);font-size:13px}
 .fbars{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:150px;align-items:end}.fb{display:grid;grid-template-rows:1fr auto;height:100%;gap:4px;text-align:center}
 .fb i{align-self:end;display:block;width:100%;min-height:3px;border-radius:8px 8px 4px 4px;background:var(--card2)}.fb i.hit{background:var(--grad)}.fb small{font-size:12px;color:var(--mute);font-weight:600}
+.fhl{border-radius:14px;overflow:hidden;background:var(--card2);margin-top:6px}.fhr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px}.fhr+.fhr,.fhed+.fhr{border-top:1px solid var(--line)}
+.fht b{display:block;font-weight:750;font-size:15px}.fht span{font-size:13px;color:var(--mute)}.fhed{padding:0 12px 12px}.fhed .ql{margin-top:8px}.fhed .qi,.fhed .btn.ghost{background:var(--card)}
 .fgl{position:absolute;left:0;right:0;border-top:2px dashed var(--line)}
 .rwlayer{position:fixed;inset:0;pointer-events:none;z-index:13;overflow:hidden}
 .rwfly{position:fixed;transform:translate(-50%,-50%);font:900 26px var(--f);font-stretch:118%;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 rgba(255,255,255,.9)) drop-shadow(0 4px 10px rgba(0,0,0,.18));animation:rwFly .95s cubic-bezier(.2,.8,.2,1) forwards}
@@ -2688,7 +2690,7 @@ const tclock=ms=>new Date(ms).toLocaleTimeString([],{hour:'numeric',minute:'2-di
 function fastNotify(){if(!LN)return;LN.cancel({notifications:[{id:6000}]}).catch(()=>{});const f=S.fast.now;if(!f)return;const at=new Date(f.start+f.goal*3600000);if(at<=new Date())return;
   LN.schedule({notifications:[{id:6000,title:`${f.goal}-hour fast done`,body:'Nice work. End your fast in Recomp when you eat.',schedule:{at,allowWhileIdle:true}}]}).catch(()=>{})}
 function fastStart(at){S.fast.now={start:at||Date.now(),goal:fastGoalDefault()};touch(TK);haptic('medium');fastNotify();renderFast();widgetPush()}
-function fastEnd(){const f=S.fast.now;if(!f)return;const end=Date.now(),dur=end-f.start;S.fast.now=null;
+function fastEnd(at){const f=S.fast.now;if(!f)return;const end=at||Date.now(),dur=end-f.start;S.fast.now=null;
   if(dur>=30*60000){S.fast.log.push({start:f.start,end,goal:f.goal});S.fast.log=S.fast.log.slice(-300)}
   touch(TK);fastNotify();const hit=dur>=f.goal*3600000;haptic(hit?'success':'light');if(hit)setTimeout(()=>reward(30,`${f.goal}-hour fast done`,true),300);
   toast(dur<30*60000?'Fast cancelled':hit?`Goal reached: ${hm(dur)} fast saved`:`Fast saved: ${hm(dur)} of ${f.goal} h`,dur>=30*60000?()=>{S.fast.log.pop();S.fast.now=f;touch(TK);fastNotify();renderFast();renderFastHist()}:null);
@@ -2703,7 +2705,8 @@ function renderFast(){const sec=document.getElementById('fastSec');if(!sec)retur
 <div class="fmid"><b id="fEl" class="num">0:00:00</b><small id="fOf">of ${goal} hours</small></div></div>
 <p class="fst"><b id="fStage"></b> <span id="fStageD" class="note"></span></p>
 <p class="note" style="text-align:center;margin:4px 0 12px">Started ${tclock(f.start)}${new Date(f.start).toDateString()!==new Date().toDateString()?` ${DAY[(new Date(f.start).getDay()+6)%7]}`:''} · goal at ${tclock(f.start+goal*3600000)}${new Date(f.start+goal*3600000).toDateString()!==new Date().toDateString()?` ${DAY[(new Date(f.start+goal*3600000).getDay()+6)%7]}`:''}</p>
-${chips}<div class="acts"><button class="btn" type="button" data-fast="end" style="flex:1">End fast</button><button class="btn ghost" type="button" data-fast="edit">Edit start</button></div>
+${chips}<div class="acts"><button class="btn" type="button" data-fast="end" style="flex:1 1 100%">End fast now</button><button class="btn ghost" type="button" data-fast="endearlier" style="flex:1">Ended earlier</button><button class="btn ghost" type="button" data-fast="edit" style="flex:1">Edit start</button></div>
+<div id="fEnd" hidden><label class="ql">Stopped fasting at</label><input class="qi" type="datetime-local" id="fEndIn"><div class="acts"><button class="btn tint" type="button" data-fast="endat" style="flex:1">End fast at this time</button></div></div>
 <div id="fEdit" hidden><label class="ql">Started at</label><input class="qi" type="datetime-local" id="fEditIn"><div class="acts"><button class="btn tint" type="button" data-fast="editsave">Save start time</button></div></div>${long}`;
     const tick=()=>{const e=Date.now()-f.start,h=e/3600000,el2=document.getElementById('fEl');if(!el2){clearInterval(renderFast.iv);return}
       el2.textContent=hms(e);const a=document.getElementById('fArc');if(a)a.setAttribute('stroke-dasharray',`${(C*Math.min(1,h/goal)).toFixed(1)} ${C.toFixed(1)}`);
@@ -2712,24 +2715,42 @@ ${chips}<div class="acts"><button class="btn" type="button" data-fast="end" styl
     clearInterval(renderFast.iv);tick();renderFast.iv=setInterval(tick,1000)}
   else{clearInterval(renderFast.iv);const since=last?Date.now()-last.end:null;
     el.innerHTML=`<div class="who">Fasting</div>
-<p style="margin:4px 0 0">${last?`Eating window open for <b>${hm(since)}</b>. Last fast: ${hm(last.end-last.start)}${last.end-last.start>=last.goal*3600000?' ✓':''}.`:'Pick a fast and start the timer when you finish eating.'}</p>
+<p style="margin:4px 0 0">${last?`Eating window open for <b>${hm(since)}</b>. Last fast: ${hm(last.end-last.start)}${last.end-last.start>=last.goal*3600000?' ✓':''}. <button type="button" class="lnkb" data-fhe="${S.fast.log.length-1}" data-fhjump="1">Edit</button>`:'Pick a fast and start the timer when you finish eating.'}</p>
 ${chips}<div class="acts"><button class="btn" type="button" data-fast="start" style="flex:1">Start ${goal===23?'OMAD':goal+'-hour'} fast</button><button class="btn ghost" type="button" data-fast="earlier">Started earlier</button></div>
 <div id="fEdit" hidden><label class="ql">Stopped eating at</label><input class="qi" type="datetime-local" id="fEditIn"><div class="acts"><button class="btn tint" type="button" data-fast="startat">Start from then</button></div></div>${long}`}}
 const dtl=ms=>{const d=new Date(ms);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`};
 document.addEventListener('click',e=>{const g=e.target.closest('[data-fgoal]');if(g){S.prefs.fastGoal=+g.dataset.fgoal;if(S.fast.now){S.fast.now.goal=+g.dataset.fgoal;fastNotify()}save();haptic('light');renderFast();return}
   const b=e.target.closest('[data-fast]');if(!b)return;const a=b.dataset.fast;
   if(a==='start')fastStart();else if(a==='end')fastEnd();
-  else if(a==='edit'||a==='earlier'){const x=document.getElementById('fEdit');x.hidden=!x.hidden;const i=document.getElementById('fEditIn');i.max=dtl(Date.now());i.value=dtl(S.fast.now?S.fast.now.start:Date.now()-2*3600000)}
+  else if(a==='endearlier'){const x=document.getElementById('fEnd');x.hidden=!x.hidden;document.getElementById('fEdit').hidden=true;const i=document.getElementById('fEndIn');i.min=dtl(S.fast.now.start+60000);i.max=dtl(Date.now());i.value=dtl(Math.max(S.fast.now.start+60000,Date.now()-3600000))}
+  else if(a==='endat'){const v=new Date(document.getElementById('fEndIn').value).getTime();
+    if(!v||v>Date.now()+60000){toast('Pick a time that has already passed');return}if(v<=S.fast.now.start){toast('That’s before the fast started');return}fastEnd(Math.min(v,Date.now()))}
+  else if(a==='edit'||a==='earlier'){const x=document.getElementById('fEdit');x.hidden=!x.hidden;{const y=document.getElementById('fEnd');if(y)y.hidden=true}const i=document.getElementById('fEditIn');i.max=dtl(Date.now());i.value=dtl(S.fast.now?S.fast.now.start:Date.now()-2*3600000)}
   else if(a==='editsave'||a==='startat'){const v=new Date(document.getElementById('fEditIn').value).getTime();
     if(!v||v>Date.now()||Date.now()-v>96*3600000){toast('Pick a time in the last 4 days');return}
     if(a==='startat')fastStart(v);else{S.fast.now.start=v;touch(TK);fastNotify();renderFast();toast('Start time updated')}}});
+const FE={i:null};
+const fwhen=ms=>{const d=new Date(ms);return `${DAY[(d.getDay()+6)%7]} ${d.getMonth()+1}/${d.getDate()} ${tclock(ms)}`};
+document.addEventListener('click',e=>{
+  const o=e.target.closest('[data-fhe]');if(o){const i=+o.dataset.fhe;FE.i=FE.i===i?null:i;renderFastHist();
+    if(o.dataset.fhjump){show('progress');setTimeout(()=>{const x=document.getElementById('fhSec');if(x)x.scrollIntoView({behavior:'smooth',block:'start'})},250)}return}
+  const sv=e.target.closest('[data-fhs]');if(sv){const i=+sv.dataset.fhs,x=S.fast.log[i];if(!x)return;
+    const st=new Date(document.getElementById('fheS').value).getTime(),en=new Date(document.getElementById('fheE').value).getTime();
+    if(!st||!en)return toast('Fill in both times');if(en<=st)return toast('The end has to be after the start');if(en>Date.now()+60000)return toast('The end can’t be in the future');
+    if(en-st>7*864e5)return toast('That’s longer than 7 days. Check the dates');if(S.fast.now&&en>S.fast.now.start)return toast('That runs into the fast you’re on now');
+    const old={...x};x.start=st;x.end=Math.min(en,Date.now());S.fast.log.sort((a,b)=>a.start-b.start);FE.i=null;touch(TK);haptic('light');renderFast();renderFastHist();widgetPush();
+    toast(`Fast updated: ${((x.end-x.start)/36e5).toFixed(1)} h`,()=>{Object.assign(x,old);S.fast.log.sort((a,b)=>a.start-b.start);touch(TK);renderFast();renderFastHist();widgetPush()});return}
+  const dl=e.target.closest('[data-fhd]');if(dl){const i=+dl.dataset.fhd,x=S.fast.log[i];if(!x)return;S.fast.log.splice(i,1);FE.i=null;touch(TK);haptic('medium');renderFast();renderFastHist();widgetPush();
+    toast('Fast deleted',()=>{S.fast.log.push(x);S.fast.log.sort((a,b)=>a.start-b.start);touch(TK);renderFast();renderFastHist();widgetPush()})}});
 function renderFastHist(){const sec=document.getElementById('fhSec');if(!sec)return;const L=S.fast.log;if(!F('fasting')||!L.length){sec.hidden=true;return}sec.hidden=false;
-  const days=[...Array(7)].map((_,i)=>key(addDays(today,i-6)));const byDay={};L.forEach(x=>{const k=key(new Date(x.end));byDay[k]=Math.max(byDay[k]||0,(x.end-x.start)/3600000)});
+  const days=[...Array(7)].map((_,i)=>key(addDays(today,i-6)));const byDay={},hitDay={};L.forEach(x=>{const k=key(new Date(x.end)),h=(x.end-x.start)/3600000;if(h>(byDay[k]||0)){byDay[k]=h;hitDay[k]=h>=x.goal}});
   const mx=Math.max(24,...days.map(k=>byDay[k]||0)),gl=fastGoalDefault();
   const recent=L.filter(x=>x.end>Date.now()-30*864e5);const avg=recent.length?recent.reduce((a,x)=>a+(x.end-x.start),0)/recent.length:0;const longest=L.reduce((m,x)=>Math.max(m,x.end-x.start),0);
   let streak=0;for(let i=L.length-1;i>=0;i--){if(L[i].end-L[i].start>=L[i].goal*3600000)streak++;else break}
-  document.getElementById('fhBox').innerHTML=`<div class="fbars">${days.map(k=>{const h=byDay[k]||0;return `<div class="fb"><i style="height:${Math.round(h/mx*100)}%" class="${h>=gl?'hit':''}"></i><small>${DAY[(parse(k).getDay()+6)%7][0]}</small></div>`}).join('')}<span class="fgl" style="bottom:${Math.round(20+gl/mx*130)}px"></span></div>
+  document.getElementById('fhBox').innerHTML=`<div class="fbars">${days.map(k=>{const h=byDay[k]||0;return `<div class="fb"><i style="height:${Math.round(h/mx*100)}%" class="${hitDay[k]?'hit':''}"></i><small>${DAY[(parse(k).getDay()+6)%7][0]}</small></div>`}).join('')}<span class="fgl" style="bottom:${Math.round(20+gl/mx*130)}px"></span></div>
 <div class="tiles" style="margin-top:12px"><div class="tile"><small>30-day avg</small><b>${avg?(avg/36e5).toFixed(1)+' h':'–'}</b></div><div class="tile"><small>Longest</small><b>${(longest/36e5).toFixed(1)} h</b></div><div class="tile"><small>Goal streak</small><b>${streak}</b></div></div>
+<div class="who" style="margin-top:16px">Recent fasts</div><div class="fhl">${L.map((x,i)=>[x,i]).slice(-8).reverse().map(([x,i])=>{const h=(x.end-x.start)/36e5,ok=h>=x.goal;
+  return `<div class="fhr${FE.i===i?' on':''}"><div class="fht"><b>${(h).toFixed(1)} h${ok?' ✓':''}</b><span>${fwhen(x.start)} → ${fwhen(x.end)}</span></div><button type="button" class="lnkb" data-fhe="${i}">${FE.i===i?'Close':'Edit'}</button></div>${FE.i===i?`<div class="fhed"><label class="ql">Started</label><input class="qi" type="datetime-local" id="fheS" value="${dtl(x.start)}" max="${dtl(Date.now())}"><label class="ql">Ended</label><input class="qi" type="datetime-local" id="fheE" value="${dtl(x.end)}" max="${dtl(Date.now())}"><div class="acts"><button class="btn tint" type="button" data-fhs="${i}" style="flex:1">Save</button><button class="btn ghost" type="button" data-fhd="${i}">Delete</button></div></div>`:''}`}).join('')}</div>
 <p class="note" style="margin:10px 0 0">Fasting is a timing tool: your calorie and protein targets stay the same, so on fasting days get your protein in the eating window.</p>`}
 
 /* ---------------- rewards: quick pop-ups that clear themselves ---------------- */
