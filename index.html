@@ -524,7 +524,24 @@ const ACT_PH={hike:'I went hiking for ',backpack:'I was backpacking ',climb:'I w
 /* ---------------- storage ---------------- */
 const KEY='recomp2';
 let S=(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}})();
-S.logs=S.logs||{};S.weights=S.weights||{};S.notes=S.notes||{};S.checks=S.checks||{};
+// repair anything damaged or hand-edited so one bad entry can't stop the app from opening
+const isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+const DK=/^\d{4}-\d{2}-\d{2}$/;
+function fixStore(S){
+  if(!isObj(S))S={};
+  ['logs','weights','notes','checks','food','acts','waist','adj','hc','prefs','meta'].forEach(f=>{if(!isObj(S[f]))S[f]={}});
+  ['profile','plan'].forEach(f=>{if(f in S&&!isObj(S[f]))delete S[f]});
+  if(!Array.isArray(S.planHist))S.planHist=[];S.planHist=S.planHist.filter(isObj);
+  S.events=(Array.isArray(S.events)?S.events:[]).filter(e=>isObj(e)&&DK.test(e.start||'')).map(e=>{e.end=DK.test(e.end||'')&&e.end>=e.start?e.end:e.start;e.name=String(e.name||'Event');e.id=String(e.id||Math.random().toString(36).slice(2));return e});
+  for(const k in S.weights){const v=+S.weights[k];if(!DK.test(k)||!Number.isFinite(v)||v<=0)delete S.weights[k];else S.weights[k]=v}
+  for(const k in S.waist){const v=+S.waist[k];if(!DK.test(k)||!Number.isFinite(v)||v<=0)delete S.waist[k];else S.waist[k]=v}
+  for(const k in S.food){const L=Array.isArray(S.food[k])?S.food[k]:[];S.food[k]=L.filter(isObj).map(e=>{e.items=(Array.isArray(e.items)?e.items:(isObj(e)&&('kcal' in e)?[{name:String(e.name||e.n||'Food'),amt:'',kcal:+e.kcal||0,p:+e.p||0}]:[])).filter(isObj);e.id=e.id||'r'+Math.random().toString(36).slice(2,8);return e});if(!S.food[k].length)delete S.food[k]}
+  for(const k in S.acts){S.acts[k]=(Array.isArray(S.acts[k])?S.acts[k]:[]).filter(isObj).map(a=>{a.min=Math.max(0,+a.min||0);return a});if(!S.acts[k].length)delete S.acts[k]}
+  for(const k in S.logs){if(!isObj(S.logs[k])){delete S.logs[k];continue}const L=S.logs[k];for(const x in L){if(x.startsWith('_'))continue;if(!Array.isArray(L[x]))delete L[x];else L[x]=L[x].map(v=>isObj(v)?v:null)}}
+  for(const k in S.checks)if(!isObj(S.checks[k]))delete S.checks[k];
+  for(const k in S.notes)if(typeof S.notes[k]!=='string')S.notes[k]=String(S.notes[k]??'');
+  return S}
+S=fixStore(S);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save on this device')}};
 
 /* ---------------- dates ---------------- */
@@ -573,8 +590,9 @@ const PR=S.profile||{fig:'m',sex:'m',eq:[],avoid:[],lift:[0,2,4],cardio:[],track
 const PL=S.plan||(()=>{const p=zachPlan();const st=new Date();p.start=key(new Date(st.getFullYear(),st.getMonth(),st.getDate()));p.end=key(addDays(parse(p.start),84));p.checkpoints=[];p.week=p.week.map(d=>d.type==='cardio'?{type:'rest',t:'Rest day',txt:'Off, or an easy walk.'}:d);return p})();
 PL.replaced=PL.replaced||{};
 const START=parse(PL.start),END=parse(PL.end);
-const weekOf=d=>Math.floor((d-START)/864e5/7)+1;
-const WEEKS=Math.max(1,Math.round((END-START)/864e5/7));
+const DAYS=(a,b)=>Math.round((b-a)/864e5);   // whole days, safe across daylight-saving changes
+const weekOf=d=>Math.floor(DAYS(START,d)/7)+1;
+const WEEKS=Math.max(1,Math.round(DAYS(START,END)/7));
 const WK=weekOf(today);const DOW=(today.getDay()+6)%7;
 const setsFor=w=>{const s=PL.sets||{n:3};if((s.deload||[]).includes(w))return Math.max(1,(s.n||3)-1);if(w<=(s.rampWeeks||0))return s.ramp||2;return s.n||3};
 const W=PL.workouts;
@@ -684,6 +702,7 @@ function logSet(tk){
   const w=wi?parseFloat(wi.value||wi.placeholder):0,r=parseInt(ri.value||ri.placeholder,10);
   if(e.k==='w'&&!(w>=0)){wi.focus();toast('Enter the weight');return}
   if(!(r>0)){ri.focus();toast(e.k==='t'?'Enter the seconds':'Enter the reps');return}
+  if(w>1000||r>(e.k==='t'?900:300)){(w>1000?wi:ri).focus();toast('That number looks off. Check it and tap again.');return}
   arr[i]={w:e.k==='w'?w:0,r};checkRecord(id,arr[i]);touch(TK);syncAll(id);wake(true);
   if(navigator.vibrate)navigator.vibrate(30);
   const n=+art.dataset.n;const setsDone=arr.filter(Boolean).length;
@@ -713,7 +732,7 @@ function renderToday(){
   if(post){wo=null;fin=null}
   if(NEEDS_SETUP){wo=null;fin=null}
   const sh=!!(wo&&!pre&&S.meta.short[TK]);if(sh){nsets=2;fin=null}
-  SESSION={wo,n:nsets,fin,short:sh};
+  SESSION={wo,n:nsets,fin,short:sh};if(!wo)ciThenStart=false;
   const ids=wo?plan(wo,TK).flat():[];const L=S.logs[TK]||{};
   const exDone=ids.filter(id=>(L[id]||[]).filter(Boolean).length>=nsets).length;const started=ids.some(id=>(L[id]||[]).some(Boolean));
   const allDone=wo&&exDone===ids.length;
@@ -814,8 +833,10 @@ const LN=NATIVE&&Capacitor.Plugins?Capacitor.Plugins.LocalNotifications:null;
 S.prefs=S.prefs||{};
 const getKey=()=>{try{return localStorage.getItem('recomp-key')||''}catch(e){return ''}};
 async function apiJSON(prompt,model='claude-haiku-5-5',max=1500){
-  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':getKey(),'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},
-    body:JSON.stringify({model,max_tokens:max,messages:[{role:'user',content:prompt}]})});
+  // give up on a dead connection instead of spinning forever (bigger jobs get longer)
+  const ac=new AbortController(),to=setTimeout(()=>ac.abort(),/sonnet|opus/.test(model)||max>3000?120000:45000);
+  let r;try{r=await fetch('https://api.anthropic.com/v1/messages',{signal:ac.signal,method:'POST',headers:{'x-api-key':getKey(),'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model,max_tokens:max,messages:[{role:'user',content:prompt}]})})}catch(e){clearTimeout(to);throw new Error(e.name==='AbortError'?'timed out':'offline')}clearTimeout(to);
   if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw new Error(`${r.status} ${m}`)}
   const j=await r.json();const txt=(j.content||[]).map(c=>c.text||'').join('');const m=txt.match(/\{[\s\S]*\}/);if(!m)throw new Error('no JSON');return JSON.parse(m[0]);
 }
@@ -825,7 +846,7 @@ function notifFor(d){
   if(p.wo){title=`Week ${w} · ${DAY[dw]}: Workout ${p.wo}${p.fin?` + ${HIIT[p.fin].n.toLowerCase()}`:''}`;body=`Check in, then hit Start. ${setsFor(w)} sets each${p.dl?' (deload week)':''}. ${kcFor(d).toLocaleString()} kcal · ${PROT} g protein.`}
   else{title=`Week ${w} · ${DAY[dw]}: ${p.t}`;body=`${p.txt?p.txt+' ':''}${kcFor(d).toLocaleString()} kcal · ${PROT} g protein · ${Math.round((PL.steps||8000)/1000)}k steps.`}
   if(dw===0&&w>=2)body=`Check-in day: weigh in and measure your waist${photoWeek(w)?', and take progress photos':''}. `+body;
-  (PL.checkpoints||[]).slice(1).forEach(([ck,t])=>{const cd=parse(ck),dd=(cd-d)/864e5;if(dd>=0&&dd<=3)body+=` Checkpoint ${fmtD(cd)}: about ${t} lb.`});
+  (PL.checkpoints||[]).slice(1).forEach(([ck,t])=>{const cd=parse(ck),dd=DAYS(d,cd);if(dd>=0&&dd<=3)body+=` Checkpoint ${fmtD(cd)}: about ${t} lb.`});
   return{title,body};
 }
 async function scheduleNotifs(){
@@ -846,7 +867,12 @@ async function scheduleNotifs(){
     if(list.length)await LN.schedule({notifications:list});
   }catch(e){}
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')scheduleNotifs()});
+// also on leaving the app, so a workout or meal logged just now cancels today's nag
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){scheduleNotifs();return}
+  if(!LN)return;const ids=[];if(dayFood(TK).n)ids.push({id:2000});if(liftDone(TK))ids.push({id:4000});if(ids.length)LN.cancel({notifications:ids}).catch(()=>{})});
+// a new day while the app was left open: start fresh, unless a workout or setup is on screen
+function dayRolled(){const n=new Date();if(key(new Date(n.getFullYear(),n.getMonth(),n.getDate()))!==TK&&document.getElementById('go').hidden&&document.getElementById('setup').hidden&&document.getElementById('ivl').hidden)location.reload()}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')dayRolled()});setInterval(dayRolled,60000);
 function renderSettings(){
   const box=document.getElementById('setBox');if(!box)return;
   const mode=CL.sample?'claude':getKey()?'key':'basic';
@@ -892,7 +918,7 @@ ${HP&&PR.tracker!=='none'?`<h3 style="font-size:19px;margin-top:18px">Tracker da
 /* ---------------- smart log ---------------- */
 const ACT=[ // local fallback: name aliases, MET, kind
  ['snowboard|snowboarding','Snowboarding',4.5,'sport'],['ski|skiing','Skiing',4.8,'sport'],['hike|hiking','Hiking',6,'cardio'],
- ['run|running|jog|jogging','Running',9,'cardio'],['bike|biking|cycling|ride','Cycling',7.5,'cardio'],['swim|swimming','Swimming',7,'cardio'],
+ ['run|running|ran|jog|jogging','Running',9,'cardio'],['bike|biking|cycling|ride|rode','Cycling',7.5,'cardio'],['swim|swimming|swam','Swimming',7,'cardio'],
  ['basketball','Basketball',6.5,'sport'],['soccer','Soccer',7,'sport'],['golf','Golf',4.3,'sport'],['pickleball|tennis','Pickleball/tennis',6,'sport'],
  ['walk|walking','Walking',3.5,'walk'],['ruck|rucking','Ruck',6.5,'ruck'],['yard work|yardwork|mowing','Yard work',4,'other'],
  ['lift|lifting|weights|workout a|workout b','Lifting',5,'lift'],['row|rowing','Rowing',7,'cardio'],['assault bike|airbike|sprints|hiit','HIIT',8,'hiit'],
@@ -902,15 +928,18 @@ const ACT=[ // local fallback: name aliases, MET, kind
 function localParse(text){
   const t=text.toLowerCase();const out=[];let day=TK;
   if(/yesterday|last night/.test(t))day=YK;
-  const wm=t.match(/(?:weigh(?:ed)?|weight|i'?m|at)\s*(\d{3}(?:\.\d)?)\s*(?:lb|lbs|pounds)?/);if(wm&&+wm[1]>=120&&+wm[1]<=400)out.push({type:'weight',day,lb:+wm[1]});
-  const hit=ACT.find(a=>a[0].split('|').some(w=>new RegExp('\\b'+w+'(?:ed|ing|s)?\\b').test(t)));
+  const wm=t.match(/(?:weigh(?:ed)?|weight|i'?m|at)\s*(\d{3}(?:\.\d)?)\s*(?:lb|lbs|pounds)?/);if(wm&&+wm[1]>=100&&+wm[1]<=600)out.push({type:'weight',day,lb:+wm[1]});
+  // word forms: hike/hiked/hiking/hikes, ruck/rucked/rucking, run/running
+  const form=w=>/e$/.test(w)?w.slice(0,-1)+'(?:e|ed|es|er|ing)':w+'(?:ed|ing|s|er|'+w.slice(-1)+'ing|'+w.slice(-1)+'ed)?';
+  // longest alias wins, so "assault bike" beats "bike"
+  let hit=null,hl=0;ACT.forEach(a=>a[0].split('|').forEach(w=>{if(w.length>hl&&new RegExp('\\b'+form(w)+'\\b').test(t)){hit=a;hl=w.length}}));
   if(hit){let min=60;const h=t.match(/(\d+(?:\.\d+)?)\s*(?:h|hr|hrs|hour|hours)\b/),m=t.match(/(\d+)\s*(?:m|min|mins|minutes)\b/),few=/few hours|couple hours|couple of hours/.test(t);
     if(h)min=+h[1]*60;if(m)min=(h?min:0)+(+m[1]);if(few&&!h)min=180;
-    const kg=(S.weights[TK]||226)*0.4536;out.push({type:'activity',day,name:hit[1],min:Math.round(min),int:'moderate',kind:hit[3],kcal:Math.round(hit[2]*kg*min/60)})}
-  const clauses=t.split(/[.;\n]|,| then | after | and then /);
-  const actRe=hit?new RegExp('\\b('+hit[0]+')(?:ed|ing|s)?\\b'):null;
+    const kg=(S.weights[TK]||S.weights[Object.keys(S.weights).sort().pop()]||PR.wt||170)*0.4536;out.push({type:'activity',day,name:hit[1],min:Math.round(min),int:'moderate',kind:hit[3],kcal:Math.round(hit[2]*kg*min/60)})}
+  const clauses=t.split(/[.;\n]|,| then | after | and then | and (?=(?:had|ate|grabbed|got|drank)\b)/);
+  const actRe=hit?new RegExp('\\b(?:'+hit[0].split('|').map(form).join('|')+')\\b'):null;
   const food=clauses.filter(c=>!(actRe&&actRe.test(c))).join(', ').replace(/\b(yesterday|today|last night|this morning|after|afterwards)\b/g,' ');
-  if(!hit||/\b(ate|had|eat|for (breakfast|lunch|dinner))\b/.test(t)){const r=estimateFood(food);if(r.items.length||r.unknown.length)
+  {const r=estimateFood(food);const eatWords=!hit||/\b(ate|had|eat|for (breakfast|lunch|dinner))\b/.test(t);if(!eatWords)r.unknown=[];if(r.items.length||r.unknown.length)
     out.push({type:'food',day,items:r.items.map(x=>({name:x.name,amt:x.amt,kcal:x.kcal,p:x.p,alc:x.alc||0})).concat(r.unknown.map(u=>({name:u,amt:'?',kcal:0,p:0})))})}
   return{entries:out,reply:out.length?'Got it. Check the numbers and save.':"I couldn't pick anything out of that. Try naming the food or activity and how much or how long."};
 }
@@ -945,26 +974,26 @@ function paintLog(){
   const d=LOG.draft;
   const rows=d.entries.map((e,i)=>{
     if(e.type==='food'){const t=e.items.reduce((s,x)=>s+(+x.kcal||0),0),pp=e.items.reduce((s,x)=>s+(+x.p||0),0);
-      return `<div class="le"><div class="lh"><b>Food · </b>${dayBtn(e.day,i)}<span>≈ ${fmtN(t)} kcal · ${fmtN(pp)} g protein</span><button type="button" class="x" data-ldel="${i}" aria-label="Remove">✕</button></div>`+
+      return `<div class="le"><div class="lh"><b>Food · ${dayBtn(e.day,i)}</b><span>≈ ${fmtN(t)} kcal · ${fmtN(pp)} g protein</span><button type="button" class="x" data-ldel="${i}" aria-label="Remove">✕</button></div>`+
       e.items.map((x,j)=>`<div class="fr"><div class="nm"><b>${esc(x.name)}</b> <span>${esc(x.amt||'')}${x.p?` · ${Math.round(x.p)} g protein`:''}</span></div><input type="number" inputmode="numeric" data-lk="${i}.${j}" value="${Math.round(+x.kcal||0)}" aria-label="Calories for ${esc(x.name)}"></div>`).join('')+`</div>`}
-    if(e.type==='activity')return `<div class="le"><div class="lh"><b>${esc(e.name)} · </b>${dayBtn(e.day,i)}<span>${Math.round(e.min)} min · ${esc(e.int||'')} · ≈ ${fmtN(e.kcal||0)} kcal burned</span><button type="button" class="x" data-ldel="${i}" aria-label="Remove">✕</button></div></div>`;
-    if(e.type==='weight')return `<div class="le"><div class="lh"><b>Weight · </b>${dayBtn(e.day,i)}<span>${e.lb} lb</span><button type="button" class="x" data-ldel="${i}" aria-label="Remove">✕</button></div></div>`;
-    return `<div class="le"><div class="lh"><b>Note · </b>${dayBtn(e.day,i)}<span>${esc(e.text||'')}</span><button type="button" class="x" data-ldel="${i}" aria-label="Remove">✕</button></div></div>`;
+    if(e.type==='activity')return `<div class="le"><div class="lh"><b>${esc(e.name)} · ${dayBtn(e.day,i)}</b><span>${Math.round(e.min)} min · ${esc(e.int||'')} · ≈ ${fmtN(e.kcal||0)} kcal burned</span><button type="button" class="x" data-ldel="${i}" aria-label="Remove">✕</button></div></div>`;
+    if(e.type==='weight')return `<div class="le"><div class="lh"><b>Weight · ${dayBtn(e.day,i)}</b><span>${e.lb} lb</span><button type="button" class="x" data-ldel="${i}" aria-label="Remove">✕</button></div></div>`;
+    return `<div class="le"><div class="lh"><b>Note · ${dayBtn(e.day,i)}</b><span>${esc(e.text||'')}</span><button type="button" class="x" data-ldel="${i}" aria-label="Remove">✕</button></div></div>`;
   }).join('');
   out.innerHTML=(d.reply?`<div class="say2">${esc(d.reply)}</div>`:'')+(rows||'<p class="note">Nothing to save.</p>')+
     (d.entries.length?`<div class="acts"><button class="btn" type="button" id="logSave">Save</button><button class="btn ghost" type="button" id="logCancel" style="flex:0 0 auto">Cancel</button></div>`:'')+
-    (d.local?`<p class="note" style="margin:8px 0 0">Quick estimate from the built-in food list. Turn on the smart lookup on the Progress tab.</p>`:'');
+    (d.local?`<p class="note" style="margin:8px 0 0">Quick estimate from the built-in food list. ${d.why==='key'?'Claude turned down your API key, so check it in Settings on the Progress tab.':d.why==='net'?'Claude couldn’t be reached just now. Try again later for a better estimate.':getKey()||CL.sample?'':'Turn on the smart lookup on the Progress tab.'}</p>`:'');
   paintRecent();
   const sv=document.getElementById('logSave');if(sv)sv.onclick=commitLog;
   const cc=document.getElementById('logCancel');if(cc)cc.onclick=()=>{LOG.draft=null;LOG.reply='';paintLog()};
 }
 function cleanEntries(v){
-  const ok=k=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&k<=TK?k:TK;const num=(x,d=0)=>Number.isFinite(+x)?+x:d;
+  const OLD=key(addDays(today,-21));const ok=k=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&k<=TK&&k>=OLD?k:TK;const num=(x,d=0)=>Number.isFinite(+x)?+x:d;
   return (Array.isArray(v&&v.entries)?v.entries:[]).slice(0,20).map(e=>{
     if(!e||typeof e!=='object')return null;const day=ok(String(e.day||''));
-    if(e.type==='food')return{type:'food',day,items:(Array.isArray(e.items)?e.items:[]).slice(0,30).map(x=>({name:String(x.name||'').slice(0,60),amt:String(x.amt||'').slice(0,40),kcal:Math.max(0,Math.round(num(x.kcal))),p:Math.max(0,Math.round(num(x.p))),alc:Math.max(0,num(x.alc))})).filter(x=>x.name)};
-    if(e.type==='activity')return{type:'activity',day,name:String(e.name||'Activity').slice(0,40),min:Math.max(1,Math.round(num(e.min,30))),int:['easy','moderate','hard'].includes(e.int)?e.int:'moderate',kind:['lift','cardio','hiit','ruck','sport','walk','other'].includes(e.kind)?e.kind:'other',kcal:Math.max(0,Math.round(num(e.kcal)))};
-    if(e.type==='weight'&&num(e.lb)>=120&&num(e.lb)<=400)return{type:'weight',day,lb:Math.round(num(e.lb)*10)/10};
+    if(e.type==='food')return{type:'food',day,items:(Array.isArray(e.items)?e.items:[]).slice(0,30).map(x=>({name:String(x.name||'').slice(0,60),amt:String(x.amt||'').slice(0,40),kcal:Math.min(4000,Math.max(0,Math.round(num(x.kcal)))),p:Math.min(300,Math.max(0,Math.round(num(x.p)))),alc:Math.min(40,Math.max(0,num(x.alc)))})).map(x=>(x.p=Math.min(x.p,Math.ceil(x.kcal/4)+2),x)).filter(x=>x.name)};
+    if(e.type==='activity')return{type:'activity',day,name:String(e.name||'Activity').slice(0,40),min:Math.min(1440,Math.max(1,Math.round(num(e.min,30)))),int:['easy','moderate','hard'].includes(e.int)?e.int:'moderate',kind:['lift','cardio','hiit','ruck','sport','walk','other'].includes(e.kind)?e.kind:'other',kcal:Math.min(12000,Math.max(0,Math.round(num(e.kcal))))};
+    if(e.type==='weight'&&num(e.lb)>=70&&num(e.lb)<=600)return{type:'weight',day,lb:Math.round(num(e.lb)*10)/10};
     if(e.type==='note'&&e.text)return{type:'note',day,text:String(e.text).slice(0,300)};
     return null}).filter(e=>e&&(e.type!=='food'||e.items.length));
 }
@@ -972,8 +1001,8 @@ async function photoB64(file){const b=await shrink(file);return await new Promis
 async function runPhoto(file){
   if(LOG.busy)return;const ta=document.getElementById('logIn');const cap=ta.value.trim();LOG.busy=true;LOG.draft=null;paintLog();let res=null;
   try{const ph=await photoB64(file);const prompt=aiPrompt(cap||'(photo of what I ate, no caption)')+'\nA photo of the food is attached. Identify each item on the plate and estimate portions from what you can see (plate size, utensils). Put the food on the day the caption says, otherwise today.';
-    if(CL.sample&&CL.sampleImg){const v=await CL.sample.json(prompt,{modelTier:'default',images:[ph.blob]});res={entries:cleanEntries(v),reply:String(v&&v.reply||'').slice(0,300)}}
-    else if(getKey()){const v=await apiJSON([{type:'image',source:{type:'base64',media_type:'image/jpeg',data:ph.b64}},{type:'text',text:prompt}],'claude-sonnet-5-5',1500);res={entries:cleanEntries(v),reply:String(v&&v.reply||'').slice(0,300)}}
+    if(CL.sample&&CL.sampleImg){const v=await CL.sample.json(prompt,{modelTier:'default',images:[ph.blob]});res={entries:cleanEntries(v),reply:(v&&typeof v.reply==='string'?v.reply:'').slice(0,300)}}
+    else if(getKey()){const v=await apiJSON([{type:'image',source:{type:'base64',media_type:'image/jpeg',data:ph.b64}},{type:'text',text:prompt}],'claude-sonnet-5-5',1500);res={entries:cleanEntries(v),reply:(v&&typeof v.reply==='string'?v.reply:'').slice(0,300)}}
   }catch(e){}
   LOG.busy=false;if(!res){toast('Couldn’t read the photo. Try typing it instead.');paintLog();return}
   res.src=(cap?cap+' ':'')+'(from a photo)';LOG.draft=res;paintLog();
@@ -982,11 +1011,12 @@ async function runLog(){
   const ta=document.getElementById('logIn');const text=ta.value.trim();if(!text||LOG.busy)return;
   LOG.busy=true;LOG.draft=null;paintLog();
   let res=null;
-  if(CL.sample){try{const v=await CL.sample.json(aiPrompt(text),{modelTier:'default'});res={entries:cleanEntries(v),reply:String(v&&v.reply||'').slice(0,300)}}
+  if(CL.sample){try{const v=await CL.sample.json(aiPrompt(text),{modelTier:'default'});res={entries:cleanEntries(v),reply:(v&&typeof v.reply==='string'?v.reply:'').slice(0,300)}}
     catch(e){if(e&&e.code==='not_granted')CL.sample=null;else if(e&&e.code==='rate_limited')toast('Busy right now. Using the quick estimate.')}}
-  if(!res&&getKey()){try{const v=await apiJSON(aiPrompt(text));res={entries:cleanEntries(v),reply:String(v&&v.reply||'').slice(0,300)}}catch(e){toast('Smart lookup failed. Using the quick estimate.')}}
-  if(!res){const l=localParse(text);res={entries:l.entries,reply:l.reply,local:true}}
-  res.src=text;LOG.busy=false;LOG.draft=res;paintLog();
+  if(!res&&getKey()){try{const v=await apiJSON(aiPrompt(text));res={entries:cleanEntries(v),reply:(v&&typeof v.reply==='string'?v.reply:'').slice(0,300)}}catch(e){LOG.why=/^40[13]/.test(e.message)?'key':'net';toast(LOG.why==='key'?'Claude rejected the API key. Using the quick estimate.':'Smart lookup failed. Using the quick estimate.')}}
+  if(res&&!res.entries.length){const l=localParse(text);if(l.entries.length)res={entries:l.entries,reply:l.reply,local:true}}
+  if(!res){const l=localParse(text);res={entries:l.entries,reply:l.reply,local:true,why:LOG.why}}
+  LOG.why=null;res.src=text;LOG.busy=false;LOG.draft=res;paintLog();
 }
 function commitLog(){
   const d=LOG.draft;if(!d)return;const days=new Set();
@@ -1063,7 +1093,7 @@ ${!dayFood(YK).n?`<p class="note" style="margin:12px 0 0">Haven't logged yesterd
 function syncCIFields(){const pw=document.getElementById('ciPain');if(pw)CI.painWhere=pw.value.trim();const w=document.getElementById('ciW');if(w)CI._w=w.value}
 function saveCI(){
   syncCIFields();
-  const wv=parseFloat(CI._w);if(wv>=120&&wv<=400)S.weights[TK]=Math.round(wv*10)/10;delete CI._w;
+  const wv=parseFloat(CI._w);if(wv>=70&&wv<=600)S.weights[TK]=Math.round(wv*10)/10;delete CI._w;
   CI.sore=CI.body==='sore'?'mild':'none';CI.pain=CI.body==='pain'?'yes':'no';
   S.checks[TK]=CI;touch(TK);ciOpen=false;renderEverything();
   if(ciThenStart){ciThenStart=false;startGuided()}else toast('Checked in');
@@ -1115,7 +1145,7 @@ function computeTarget(){
   if(today<addDays(START,14))return null;
   const w=weekOf(today),T=S.prefs.tgt||{};if(T.wk===w&&!T.learning)return T;
   const days=[...Array(21)].map((_,i)=>key(addDays(today,-1-i)));
-  const WS=days.filter(k=>S.weights[k]).map(k=>[(parse(k)-today)/864e5,S.weights[k]]);
+  const WS=days.filter(k=>S.weights[k]).map(k=>[DAYS(today,parse(k)),S.weights[k]]);
   const F=days.map(k=>dayFood(k)).filter(f=>f.n&&f.kcal>=900);
   const prev=T.base&&!T.learning?{base:T.base,lift:T.lift}:{base:PL.kcal.rest,lift:PL.kcal.lift};
   if(WS.length<8||F.length<7){S.prefs.tgt={wk:w,learning:true,base:prev.base,lift:prev.lift,need:{w:Math.max(0,8-WS.length),f:Math.max(0,7-F.length)}};save();return S.prefs.tgt}
@@ -1262,9 +1292,12 @@ function localPlan(p){
   const lift=(p.lift&&p.lift.length?p.lift:[0,2,4]).slice().sort();const cardio=(p.cardio||[]).filter(d=>!lift.includes(d));
   const fins=[];if((p.goal==='lose'||p.goal==='fit'||p.goal==='tone')){if(p.eq.includes('bike'))fins.push('sprints');if(p.eq.includes('rower'))fins.push('row');if(p.eq.includes('bike')&&p.eq.includes('mball'))fins.push('circuit');if(p.eq.includes('tread'))fins.push('incline');if(!fins.length)fins.push('body')}
   const ck=p.eq.includes('ruck')?{t:'Ruck day',txt:`${p.ruckLb||30} lb, 45–60 min at a brisk pace.`}:p.eq.includes('tread')?{t:'Incline walk',txt:'30–45 min on the treadmill at a steep incline, brisk enough to talk in short sentences.'}:p.eq.includes('bike')?{t:'Easy bike',txt:'30–40 min steady on the bike.'}:{t:'Brisk walk',txt:'30–45 min outside at a brisk pace.'};
+  // 3 lift days: one day alternates A/B by week. Put it where it never lands the same workout on back-to-back days.
+  let pat=lift.map((d,i)=>i%2?'B':'A');
+  if(lift.length===3){pat=['A','B','alt'];if(lift[2]-lift[1]===1&&lift[1]-lift[0]>1)pat=['alt','B','A']}
   const week=[];let li=0;
   for(let d=0;d<7;d++){
-    if(lift.includes(d)){const wo=lift.length===3&&li===2?'alt':(li%2?'B':'A');week.push({type:'lift',wo,fin:fins.length?fins[li%fins.length]:null,finFrom:li===1&&fins.length?3:undefined});li++}
+    if(lift.includes(d)){const wo=pat[li];week.push({type:'lift',wo,fin:fins.length?fins[li%fins.length]:null,finFrom:li===1&&fins.length?3:undefined});li++}
     else if(cardio.includes(d))week.push(Object.assign({type:'cardio'},ck));
     else week.push({type:'rest',t:'Rest day',txt:`Off, or an easy walk. Still aim for ${p.goal==='lose'?'10,000':'8,000'} steps.`});
   }
@@ -1782,8 +1815,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-adj]');if(
 /* ---------------- coming-up events (trips, milsim, races) ---------------- */
 S.events=S.events||[];
 function evOn(k){return (S.events||[]).find(e=>e.start<=k&&k<=e.end)}
-function evNext(k,days){return (S.events||[]).filter(e=>e.start>k&&(parse(e.start)-parse(k))/864e5<=days).sort((a,b)=>a.start<b.start?-1:1)[0]}
-function evJustEnded(k){return (S.events||[]).find(e=>e.end<k&&(parse(k)-parse(e.end))/864e5<=1)}
+function evNext(k,days){return (S.events||[]).filter(e=>e.start>k&&DAYS(parse(k),parse(e.start))<=days).sort((a,b)=>a.start<b.start?-1:1)[0]}
+function evJustEnded(k){return (S.events||[]).find(e=>e.end<k&&DAYS(parse(e.end),parse(k))<=1)}
 function localEvent(text){
   const t=text.toLowerCase();const mi=MON.map(m=>m.toLowerCase());let start=null,end=null;
   const m=t.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:\s*(?:-|–|to|through|thru)\s*(?:(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+)?(\d{1,2}))?/);
@@ -1920,6 +1953,7 @@ function sayFor(st){
   return prevThis?`Same weight. Match ${prevThis.r}.`:'Keep it clean.';
 }
 function startGuided(){
+  if(!SESSION.wo||!W[SESSION.wo]){ciThenStart=false;toast('No workout planned today');renderToday();return}
   stopRest();G.steps=buildSteps(SESSION.wo,SESSION.n);G.i=G.steps.findIndex(s=>!stepDone(s));if(G.i<0){G.i=G.steps.length}
   G.mode=G.i>=G.steps.length?'done':'set';G.v={};document.getElementById('go').hidden=false;document.body.style.overflow='hidden';wake(true);paintG();
 }
@@ -2126,11 +2160,11 @@ document.getElementById('ciBuild').addEventListener('click',()=>{
   const hd=days.filter(k=>S.hc[k]);if(hd.length){t+=`\nTracker (Health Connect):\n`;hd.forEach(k=>{const h=S.hc[k];t+=`- ${DAY[(parse(k).getDay()+6)%7]}: ${h.steps?fmtN(h.steps)+' steps':''}${h.sleep?`, slept ${(h.sleep/60).toFixed(1)} h`:''}${h.rhr?`, resting HR ${h.rhr}`:''}\n`})}
   else if(PR.tracker!=='none')t+=`\nTracker: screenshots of weekly steps, sleep and activities attached.`;
   const o=document.getElementById('ciOut');o.textContent=t;o.hidden=false;
-  document.getElementById('ciCopy').hidden=false;document.getElementById('ciShare').hidden=!navigator.share;
+  document.getElementById('ciCopy').hidden=false;document.getElementById('ciShare').hidden=typeof navigator.share!=='function';
   S.notes[key(a)]=f;save();
 });
 document.getElementById('ciCopy').addEventListener('click',async()=>{const t=document.getElementById('ciOut').textContent;try{await navigator.clipboard.writeText(t);toast('Copied. Paste it in your chat with Claude')}catch(e){const r=document.createRange();r.selectNodeContents(document.getElementById('ciOut'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Selected. Tap Copy')}});
-document.getElementById('ciShare').addEventListener('click',()=>{navigator.share({text:document.getElementById('ciOut').textContent}).catch(()=>{})});
+document.getElementById('ciShare').addEventListener('click',()=>{if(typeof navigator.share==='function')navigator.share({text:document.getElementById('ciOut').textContent}).catch(()=>{});else document.getElementById('ciCopy').click()});
 document.getElementById('ciNote').textContent='Builds a summary of last week (Mon–Sun) you can send to Claude or save.';
 
 /* ---------------- backup ---------------- */
@@ -2147,7 +2181,7 @@ function markBackup(){S.prefs.lastBackup=TK;S.prefs.backupWhere='a file you save
 document.getElementById('bImport').addEventListener('change',ev=>{
   const f=ev.target.files[0];if(!f)return;const r=new FileReader();
   r.onload=()=>{try{const d=JSON.parse(r.result);if(d.app!=='recomp')throw 0;
-    S.logs=Object.assign({},S.logs,d.logs||{});S.weights=Object.assign({},S.weights,d.weights||{});S.notes=Object.assign({},S.notes,d.notes||{});S.checks=Object.assign({},S.checks,d.checks||{});S.food=Object.assign({},S.food,d.food||{});S.acts=Object.assign({},S.acts,d.acts||{});S.waist=Object.assign({},S.waist,d.waist||{});save();Object.keys(Object.assign({},d.weights,d.food,d.acts,d.logs,d.checks)).forEach(k=>{S.meta.upd[k]=Date.now();dbPush(k)});
+    S.logs=Object.assign({},S.logs,d.logs||{});S.weights=Object.assign({},S.weights,d.weights||{});S.notes=Object.assign({},S.notes,d.notes||{});S.checks=Object.assign({},S.checks,d.checks||{});S.food=Object.assign({},S.food,d.food||{});S.acts=Object.assign({},S.acts,d.acts||{});S.waist=Object.assign({},S.waist,d.waist||{});S=fixStore(S);save();Object.keys(Object.assign({},d.weights,d.food,d.acts,d.logs,d.checks)).forEach(k=>{S.meta.upd[k]=Date.now();dbPush(k)});
     renderToday();renderWorkouts();renderChart();renderHist();toast('Backup imported')}catch(e){toast("That file isn't a Recomp backup")}};
   r.readAsText(f);ev.target.value='';
 });
