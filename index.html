@@ -68,7 +68,7 @@ button{cursor:pointer;touch-action:manipulation}
 svg.defs{position:absolute;width:0;height:0}
 
 /* tabs: frosted, like iOS */
-.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:light-dark(rgba(250,250,252,.82),rgba(30,26,29,.82));-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--line);padding-bottom:env(safe-area-inset-bottom);height:calc(64px + env(safe-area-inset-bottom));z-index:5}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:light-dark(rgba(250,250,252,.82),rgba(30,26,29,.82));-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--line);padding-bottom:env(safe-area-inset-bottom);height:calc(64px + env(safe-area-inset-bottom));z-index:5}
 .tabs button{border:0;background:none;color:var(--mute);font:600 12px var(--f);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:64px}
 .tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s ease}
 .tabs button[aria-selected=true]{color:var(--aink)}
@@ -429,6 +429,7 @@ ul.pts{margin:0;padding-left:18px;display:grid;gap:6px}
 <p class="sub" id="tSub"></p>
 </div></header>
 <div class="wrap">
+<div id="topSlot"></div>
 <div class="sec"><div class="card plan-card" id="planCard"></div></div>
 <div class="sec" id="readySec" hidden><div class="card" id="readyBox"></div></div>
 <div class="sec" id="fastSec" hidden><div class="card" id="fastBox"></div></div>
@@ -441,6 +442,7 @@ ul.pts{margin:0;padding-left:18px;display:grid;gap:6px}
 
 <div class="sec" id="bkSec" hidden><div class="card coach"><div class="who">Weekly backup</div><p>Save a copy of your logs to iCloud Drive, Google Drive or Files so a new phone doesn’t lose anything.</p><button class="btn" type="button" id="bkGo">Save backup</button> <button type="button" class="lnkb" id="bkLater">Later</button></div></div>
 
+<div id="wkHome"></div>
 <div class="sec" id="wkSec" hidden><div class="card coach" id="wkBox"></div></div>
 
 <div class="sec" id="adjSec" hidden><div class="card coach" id="adjBox"></div></div>
@@ -449,6 +451,7 @@ ul.pts{margin:0;padding-left:18px;display:grid;gap:6px}
 
 <div class="sec" id="ringSec" hidden><div class="card" id="rings"></div></div>
 
+<div id="ciHome"></div>
 <div class="sec" id="ciSec"><h2 id="ciH">Check-in</h2><div class="card ci" id="ciBox"></div></div>
 
 <div class="sec" id="finSec" hidden><h2>Finisher</h2>
@@ -492,11 +495,10 @@ ul.pts{margin:0;padding-left:18px;display:grid;gap:6px}
 <header class="top"><div class="wrap">
 <div class="eyebrow" id="pEyebrow"></div>
 <h1>Progress</h1>
-<p class="sub">Your logs stay on this phone. Back them up now and then.</p>
+<p class="sub">How the plan is working.</p>
 </div></header>
 <div class="wrap">
 
-<div class="sec"><h2>Your plan</h2><div class="card" id="planBox"></div></div>
 
 <div class="sec" id="repSec" hidden><h2>Report card</h2><div class="card" id="repBox"></div></div>
 <div class="sec" id="calSec"><h2>Consistency</h2><div class="card" id="calBox"></div></div>
@@ -512,13 +514,32 @@ ul.pts{margin:0;padding-left:18px;display:grid;gap:6px}
 <div class="legend"><span><i style="background:var(--accent)"></i>7-day average</span><span><i style="background:var(--mute);opacity:.5"></i>Daily</span><span><i style="background:repeating-linear-gradient(90deg,var(--good) 0 5px,transparent 5px 8px)"></i>Target pace</span></div></div>
 </div>
 
-<div class="sec"><h2>Calorie targets</h2><div class="card" id="tgtBox"></div></div>
 
 <div class="sec"><h2>Body</h2><div class="card" id="bodyBox"></div></div>
 
 <div class="sec"><h2>Food and recovery</h2>
 <div class="card" style="padding:6px 12px"><table class="mini" id="frTable"><thead><tr><th>Day</th><th>Calories</th><th>Protein</th><th>Did</th></tr></thead><tbody></tbody></table></div>
 <p class="note" style="margin:6px 2px 0">Calories are ballpark estimates from what you typed.</p></div>
+
+
+<div class="sec"><h2>Lifts</h2>
+<div class="card" style="padding:6px 12px"><table class="hist" id="hist"><thead><tr><th>Exercise</th><th>Last</th><th>Best</th></tr></thead><tbody></tbody></table></div></div>
+
+</div>
+</section>
+
+<!-- ============ SETTINGS ============ -->
+<section class="page" id="settings" aria-label="Settings">
+<header class="top"><div class="wrap">
+<div class="eyebrow" id="sEyebrow">Plan and app</div>
+<h1>Settings</h1>
+<p class="sub">Change your plan, how hard you cut, and how the app works.</p>
+</div></header>
+<div class="wrap">
+
+<div class="sec"><h2>Your plan</h2><div class="card" id="planBox"></div></div>
+
+<div class="sec"><h2>Calorie targets</h2><div class="card" id="tgtBox"></div></div>
 
 <div class="sec"><h2>Monday check-in</h2>
 <div class="card">
@@ -529,16 +550,13 @@ ul.pts{margin:0;padding-left:18px;display:grid;gap:6px}
 <pre class="out" id="ciOut" hidden></pre>
 </div></div>
 
-<div class="sec"><h2>Lifts</h2>
-<div class="card" style="padding:6px 12px"><table class="hist" id="hist"><thead><tr><th>Exercise</th><th>Last</th><th>Best</th></tr></thead><tbody></tbody></table></div></div>
-
 <div class="sec"><h2>Program details</h2>
 <details class="fold"><summary>Weekly schedule</summary><div class="in"><ul class="week" id="week"></ul><p class="note" id="altNote"></p></div></details>
 <details class="fold"><summary>Targets and rules</summary><div class="in"><ul class="pts" id="progRules"></ul></div></details>
 <details class="fold"><summary>HIIT finishers</summary><div class="in"><ul class="pts" id="finList"></ul></div></details>
 </div>
 
-<div class="sec"><h2>Settings</h2><div class="card" id="setBox"></div></div>
+<div class="sec"><h2>App</h2><div class="card" id="setBox"></div></div>
 
 <div class="sec"><h2>Backup</h2>
 <div class="card"><p class="note" style="margin:0 0 10px">Everything is saved on this phone only. Export a backup file now and then, and import it if you switch phones or clear your browser.</p>
@@ -552,6 +570,7 @@ ul.pts{margin:0;padding-left:18px;display:grid;gap:6px}
 <button type="button" role="tab" data-tab="today"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Today</button>
 <button type="button" role="tab" data-tab="workouts"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/></svg>Workouts</button>
 <button type="button" role="tab" data-tab="progress"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Progress</button>
+<button type="button" role="tab" data-tab="settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Settings</button>
 </nav>
 
 <div class="rest" id="rest" hidden role="timer" aria-live="polite">
@@ -890,7 +909,7 @@ function renderToday(){
   const allDone=wo&&exDone===ids.length;
   if(NEEDS_SETUP)pc.innerHTML=`<h3>Set up your plan</h3><p>Answer a few questions and Claude builds your workouts and targets.</p><button class="btn" type="button" data-setup>Start setup</button>`;
   else if(pre)pc.innerHTML=`<h3>Starts ${DAYL[(START.getDay()+6)%7]}</h3><p>Week 1 opens with Workout A. You can try the walkthrough now; anything you log counts as practice.</p><button class="btn" type="button" data-start>Try Workout A</button>`;
-  else if(post)pc.innerHTML=`<h3>${WEEKS} weeks done</h3><p>Weigh in, then redo setup on the Progress tab and Claude builds your next phase.</p><button class="btn" type="button" data-go="progress">Next phase</button>`;
+  else if(post)pc.innerHTML=`<h3>${WEEKS} weeks done</h3><p>Weigh in, then redo setup on the Settings tab and Claude builds your next phase.</p><button class="btn" type="button" data-go="settings">Next phase</button>`;
   else if(wo)pc.innerHTML=allDone?`<h3>${esc(tp.t)} ✓</h3><p>All ${ids.length} exercises logged.${fin?` Finisher: ${HIIT[fin].n.toLowerCase()}.`:''}</p>${fin?`<button class="btn" type="button" id="pcFin">Start ${esc(HIIT[fin].n.toLowerCase())}</button>`:''}`
     :sh?`<h3>${esc(tp.t)} · short version</h3><p>3 supersets, 2 sets each, 45 sec rest. About 25 min, no finisher.${started?` ${exDone} of ${ids.length} done.`:''}</p><button class="btn" type="button" data-start>${started?'Resume':'Start'} Workout ${wo}</button>${started?'':`<button class="btn sec" type="button" data-short="0">Full workout</button>`}`
     :`<h3>${esc(tp.t)}</h3><p>${nsets} sets each${tp.dl?' (deload week)':''}. ${esc(PL.warmup||'5 min easy')} first.${fin?` Then ${HIIT[fin].n.toLowerCase()}.`:''}${started?` ${exDone} of ${ids.length} done.`:''}</p><button class="btn" type="button" data-start>${started?'Resume':'Start'} Workout ${wo}</button>${started||pre?'':`<button class="btn sec" type="button" data-short="1">Short on time</button>`}`;
@@ -1154,7 +1173,7 @@ function paintLog(){
   }).join('');
   out.innerHTML=(d.reply?`<div class="say2">${esc(d.reply)}</div>`:'')+(rows||'<p class="note">Nothing to save.</p>')+
     (d.entries.length?`<div class="acts"><button class="btn" type="button" id="logSave">Save</button><button class="btn ghost" type="button" id="logCancel" style="flex:0 0 auto">Cancel</button></div>`:'')+
-    (d.local?`<p class="note" style="margin:8px 0 0">Quick estimate from the built-in food list. ${d.why==='key'?'Claude turned down your API key, so check it in Settings on the Progress tab.':d.why==='net'?'Claude couldn’t be reached just now. Try again later for a better estimate.':getKey()||CL.sample?'':'Turn on the smart lookup on the Progress tab.'}</p>`:'');
+    (d.local?`<p class="note" style="margin:8px 0 0">Quick estimate from the built-in food list. ${d.why==='key'?'Claude turned down your API key, so check it on the Settings tab.':d.why==='net'?'Claude couldn’t be reached just now. Try again later for a better estimate.':getKey()||CL.sample?'':'Turn on the smart lookup on the Progress tab.'}</p>`:'');
   paintRecent();
   const sv=document.getElementById('logSave');if(sv)sv.onclick=commitLog;
   const cc=document.getElementById('logCancel');if(cc)cc.onclick=()=>{LOG.draft=null;LOG.reply='';paintLog()};
@@ -1238,7 +1257,15 @@ function ciTips(c){
   else if(c.energy>=4&&c.body==='good')out.push(['','Feeling good. Push for the top of the rep range today.']);
   return out;
 }
-function renderCI(){
+function placeChecks(){
+  const top=document.getElementById('topSlot');if(!top)return;
+  const ci=document.getElementById('ciSec'),wk=document.getElementById('wkSec');
+  const ciUp=!NEEDS_SETUP&&(!S.checks[TK]||ciOpen),wkUp=!wk.hidden;
+  if(wkUp){if(wk.parentNode!==top)top.appendChild(wk)}else if(wk.parentNode===top)document.getElementById('wkHome').after(wk);
+  if(ciUp){if(ci.parentNode!==top)top.prepend(ci)}else if(ci.parentNode===top)document.getElementById('ciHome').after(ci);
+}
+function renderCI(){try{renderCI0()}finally{placeChecks()}}
+function renderCI0(){
   const box=document.getElementById('ciBox');
   const lift=!!SESSION.wo&&today<=END;
   document.getElementById('ciH').textContent=S.checks[TK]?'Check-in':lift?'Check-in, then lift':'Daily check-in';
@@ -1299,7 +1326,7 @@ function renderCoach(){
     const lowP=[1,2].map(i=>dayFood(key(addDays(today,-i)))).filter(f=>f.n&&f.p<PROT-30).length;
     if(lowP>=2)L.push(`Protein has been under ${PROT-30} g two days running. Have a shake with your first meal.`);
     const sl=(S.hc[TK]||{}).sleep;if(sl&&sl<360)L.push(`Only ${(sl/60).toFixed(1)} h of sleep last night. ${SESSION.wo?'Same weights as last time today, no PRs.':'Get to bed early tonight.'}`);
-    if(WK>=5&&(WK-1)%4===0&&(S.prefs.lastCheck||'')<key(addDays(today,-DOW)))L.push(`Week ${WK}: time for a plan check-in. Progress tab, Your plan.`);
+    if(WK>=5&&(WK-1)%4===0&&(S.prefs.lastCheck||'')<key(addDays(today,-DOW)))L.push(`Week ${WK}: time for a plan check-in. Settings tab, Your plan.`);
     if(DOW===0&&!S.waist[TK])L.push(photoWeek(WK)?'Monday: measure your waist and take your week '+WK+' progress photos (Progress tab, Body).':'Monday: measure your waist on the Progress tab. Tape level at your belly button.');
     const a=avg7(TK);if(a&&today>=addDays(START,7)&&target(today)&&(PL.rate||0)<0){const d=a-target(today);
       if(d>2)L.push(`You're ${d.toFixed(1)} lb behind pace. Log every bite this week and add steps.`);
@@ -1569,7 +1596,7 @@ function cleanPlan(v,p,fallback){
 let LASTERR='';
 function whyFail(e){const m=String(e&&(e.message||e.code)||e||'');
   if(e&&e.code==='rate_limited'||/^429/.test(m))return 'Claude is busy right now. Try again in a minute.';
-  if(/^40[13]/.test(m))return 'Claude turned down your API key. Check it in Settings on the Progress tab.';
+  if(/^40[13]/.test(m))return 'Claude turned down your API key. Check it on the Settings tab.';
   if(/credit|billing|balance/i.test(m))return 'Your Anthropic account is out of credit. Add some at console.anthropic.com.';
   if(/^404|model/i.test(m)&&/^4/.test(m))return 'Your API key can’t use this Claude model ('+m.slice(0,80)+').';
   if(/^(5\d\d)|overloaded/i.test(m))return 'Claude is overloaded right now. Try again in a minute.';
@@ -1737,7 +1764,7 @@ document.getElementById('suBack').addEventListener('click',()=>{if(SU.busy)retur
   if(SU.step===7){SU.step=SU.mode==='revise'?7:5}else if(SU.step>0)SU.step--;paintSU()});
 document.getElementById('suX').addEventListener('click',closeSetup);
 async function planCheckIn(request){
-  if(!smartOn()){toast('Plan check-ins need Claude: add an API key in Settings');return}
+  if(!smartOn()){toast('Plan check-ins need Claude: add an API key on the Settings tab');return}
   SU.mode='revise';SU.p=JSON.parse(JSON.stringify(PR));SU.extra=request||'';SU.plan=null;SU.busy=true;SU.step=6;
   document.getElementById('setup').hidden=false;document.body.style.overflow='hidden';paintSU();
   try{SU.plan=await revisePlan(request)}catch(e){SU.plan=null}
@@ -1874,7 +1901,7 @@ function renderPlanBox(){
 ${due?'<div class="say2">It’s been four weeks. Time for a plan check-in.</div>':''}
 <div class="row" style="margin-top:10px"><button class="btn" type="button" id="pcCheck">Plan check-in</button><button class="btn ghost" type="button" id="pcRedo">Redo setup</button></div>
 <label class="ql" for="pcAsk" style="margin-top:14px">Change something</label><div class="wtin"><input id="pcAsk" placeholder="e.g. move Friday to Saturday" style="font:16px var(--f)"><button class="btn" type="button" id="pcGo">Ask</button></div>
-<p class="note" style="margin:8px 0 0">${smartOn()?'Claude reads your logs and the plan, then shows you the changes before anything is saved.':'Plan check-ins and changes use Claude: add an API key in Settings.'}</p>
+<p class="note" style="margin:8px 0 0">${smartOn()?'Claude reads your logs and the plan, then shows you the changes before anything is saved.':'Plan check-ins and changes use Claude: add an API key under App, further down.'}</p>
 ${eventsHTML()}
 <div class="wtin" style="margin-top:8px"><input id="evIn" placeholder="e.g. milsim Mar 6–8, 60 lb ruck" style="font:16px var(--f)"><button class="btn" type="button" id="evGo">Add</button></div>
 ${(PR.avoid||[]).length?`<h3 style="font-size:16px;margin-top:16px">Moves you never want</h3><ul class="pts">${PR.avoid.map(id=>`<li>${esc(EX[id]?EX[id].n:id)} <button type="button" class="lnkb" data-unban="${esc(id)}">Bring back</button></li>`).join('')}</ul>`:''}`;
@@ -2067,7 +2094,8 @@ function recapDays(){
   const miss=[1,2,3].map(i=>key(addDays(today,-i))).filter(k=>parse(k)>=START&&!dayFood(k).n&&!dayActs(k).length&&!liftDone(k));
   return miss.length>=2?miss.sort():[];
 }
-function renderRecap(){
+function renderRecap(){try{renderRecap0()}finally{if(typeof placeChecks==='function')placeChecks()}}
+function renderRecap0(){
   const sec=document.getElementById('wkSec');if(!sec)return;const days=recapDays();
   if(NEEDS_SETUP||!days.length||S.prefs.wkDone[TK]){sec.hidden=true;return}
   sec.hidden=false;const lbl=DOW===0?'How was the weekend?':`Catch up: ${days.map(k=>DAY[(parse(k).getDay()+6)%7]).join(', ')}`;
@@ -2088,7 +2116,7 @@ async function wkLog(){
   const names=days.map(k=>`${DAYL[(parse(k).getDay()+6)%7]} ${k}`).join(', ');
   const tags=[WKC.food?`Food overall: ${{plan:'mostly on plan',some:'overdid it some',big:'went big'}[WKC.food]}.`:'',WKC.drinks?`Drinks: ${{none:'none',few:'a few',lot:'a lot'}[WKC.drinks]}.`:'',WKC.acts.length?`Also did: ${WKC.acts.map(a=>a==='lift'?'a workout':(ACTS.find(x=>x[0]===a)||[a,a])[1].toLowerCase()).join(', ')}.`:''].filter(Boolean).join(' ');
   const full=`Recap of ${names} (best guesses; spread food and drinks over those days, one food entry per day that isn't already logged, and put each activity on the day it most likely happened, Saturday if unclear). ${txt} ${tags}`.trim();
-  S.prefs.wkDone[TK]=1;save();document.getElementById('wkSec').hidden=true;
+  S.prefs.wkDone[TK]=1;save();document.getElementById('wkSec').hidden=true;placeChecks();
   if(smartOn()){document.getElementById('logIn').value=full;document.getElementById('today').scrollTo({top:0,behavior:'smooth'});await runLog();return}
   // without Claude: rough per-day estimates from the taps, activities from the text
   const ent=[];const extra={plan:0,some:600,big:1300}[WKC.food||'plan'];const drinks={none:0,few:3,lot:8}[WKC.drinks||'none'];
@@ -2481,7 +2509,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!I.el.hidden)closeI
 let tt;function toast(m,undo){const t=document.getElementById('toast');t.textContent=m;if(undo){const b=document.createElement('button');b.type='button';b.textContent='Undo';b.onclick=()=>{t.hidden=true;clearTimeout(tt);haptic('light');undo()};t.appendChild(b)}t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,undo?4500:2200)}
 
 /* ---------------- tabs ---------------- */
-const P=document.getElementById('pages'),ids=['today','workouts','progress'];const tabs=[...document.querySelectorAll('[data-tab]')];
+const P=document.getElementById('pages'),ids=['today','workouts','progress','settings'];const tabs=[...document.querySelectorAll('[data-tab]')];
 function mark(id){tabs.forEach(t=>t.setAttribute('aria-selected',String(t.dataset.tab===id)))}
 function show(id,instant){const i=ids.indexOf(id);if(i<0)return;P.scrollTo({left:i*P.clientWidth,behavior:instant?'auto':'smooth'});mark(id);if(location.hash!=='#'+id)history.replaceState(null,'','#'+id)}
 tabs.forEach(t=>t.addEventListener('click',()=>{const id=t.dataset.tab;if(t.getAttribute('aria-selected')==='true')document.getElementById(id).scrollTo({top:0,behavior:'smooth'});show(id)}));
