@@ -68,7 +68,27 @@ button{cursor:pointer;touch-action:manipulation}
 svg.defs{position:absolute;width:0;height:0}
 
 /* tabs: frosted, like iOS */
-.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:light-dark(rgba(250,250,252,.82),rgba(30,26,29,.82));-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--line);padding-bottom:env(safe-area-inset-bottom);height:calc(64px + env(safe-area-inset-bottom));z-index:5}
+.page#chat{padding-bottom:0;display:flex;flex-direction:column}
+#chat .chatwrap{flex:1 0 auto;width:100%}
+.chatlog{display:flex;flex-direction:column;gap:10px;padding:4px 0 16px}
+.msg{max-width:86%;padding:11px 14px;border-radius:18px;font-size:15.5px;line-height:1.45;overflow-wrap:anywhere}
+.msg.u{align-self:flex-end;background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff;border-bottom-right-radius:6px;white-space:pre-wrap}
+.msg.a{align-self:flex-start;background:var(--card);border-bottom-left-radius:6px}
+.msg.a p{margin:0}.msg.a p+p,.msg.a ul,.msg.a ol{margin-top:8px}.msg.a ul,.msg.a ol{margin-bottom:0;padding-left:20px}.msg.a li+li{margin-top:3px}
+.msg.err{background:color-mix(in srgb,var(--main) 12%,var(--card))}
+.msg.dots span{display:inline-block;width:7px;height:7px;margin:0 2px;border-radius:50%;background:var(--sub);animation:cdot 1.2s infinite}
+.msg.dots span:nth-child(2){animation-delay:.15s}.msg.dots span:nth-child(3){animation-delay:.3s}
+@keyframes cdot{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){.msg.dots span{animation:none;opacity:.6}}
+.chatbar{position:sticky;bottom:0;background:linear-gradient(to top,var(--bg) 78%,transparent);padding:10px 0 12px}
+.chatsug[hidden]{display:none}
+.chatsug{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 8px;padding:0 16px}
+.chatsug button{flex:0 0 auto;border:0;border-radius:999px;padding:9px 14px;background:var(--card);font:inherit;font-size:14px;color:inherit;white-space:nowrap}
+.chatin{display:flex;gap:8px;align-items:flex-end}
+.chatin textarea{flex:1;min-width:0;resize:none;min-height:46px;height:46px;max-height:140px;border:0;border-radius:20px;padding:12px 15px;background:var(--card);font:inherit;font-size:16px;color:inherit;line-height:1.35}
+.chatin .btn{flex:0 0 auto;min-height:46px;padding:0 18px;border-radius:23px}
+.chatmeta{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:13px;color:var(--sub)}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:light-dark(rgba(250,250,252,.82),rgba(30,26,29,.82));-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--line);padding-bottom:env(safe-area-inset-bottom);height:calc(64px + env(safe-area-inset-bottom));z-index:5}
 .tabs button{border:0;background:none;color:var(--mute);font:600 12px var(--f);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:64px}
 .tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s ease}
 .tabs button[aria-selected=true]{color:var(--aink)}
@@ -528,6 +548,18 @@ ul.pts{margin:0;padding-left:18px;display:grid;gap:6px}
 </div>
 </section>
 
+<!-- ============ COACH ============ -->
+<section class="page" id="chat" aria-label="Coach">
+<header class="top"><div class="wrap">
+<div class="eyebrow">Ask Claude</div>
+<h1>Coach</h1>
+<p class="sub">Fitness and nutrition questions, answered with your plan and your last week in mind.</p>
+</div></header>
+<div class="wrap chatwrap"><div id="chatLog" class="chatlog" aria-live="polite"></div></div>
+<div class="chatbar"><div class="wrap"><div id="chatSug" class="chatsug"></div>
+<form id="chatForm" class="chatin" autocomplete="off"><textarea id="chatIn" rows="1" maxlength="1500" placeholder="Ask a question" aria-label="Your question"></textarea><button type="submit" class="btn" id="chatSend" aria-label="Send">Send</button></form></div></div>
+</section>
+
 <!-- ============ SETTINGS ============ -->
 <section class="page" id="settings" aria-label="Settings">
 <header class="top"><div class="wrap">
@@ -570,6 +602,7 @@ ul.pts{margin:0;padding-left:18px;display:grid;gap:6px}
 <button type="button" role="tab" data-tab="today"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Today</button>
 <button type="button" role="tab" data-tab="workouts"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/></svg>Workouts</button>
 <button type="button" role="tab" data-tab="progress"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Progress</button>
+<button type="button" role="tab" data-tab="chat"><svg viewBox="0 0 24 24"><path d="M5 18.5V6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v7a2.5 2.5 0 0 1-2.5 2.5H9z"/><path d="M9 9h6M9 12h4"/></svg>Coach</button>
 <button type="button" role="tab" data-tab="settings"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Settings</button>
 </nav>
 
@@ -680,8 +713,8 @@ Object.assign(EX,{
 ['x_bbthrust','x_bbsquat','x_bbrdl','x_bbfloor','x_bbpress','x_bbrow','x_bbcurl'].forEach(id=>{EX[id].eq=['bar|rack']});
 EQ.push(['bands','Resistance bands'],['rack','Squat rack, Olympic bar and plates'],['bench','Weight bench']);
 PAT_N.grip='Grip and carries';
-const ACTS=[['hike','Hiking'],['backpack','Backpacking trips'],['climb','Climbing'],['snowboard','Snowboarding'],['ski','Skiing'],['ruck','Rucking'],['milsim','Milsim / multi-day events'],['run','Running'],['bike','Road biking'],['mtb','Mountain biking'],['swim','Swimming'],['paddle','Kayak / paddle'],['surf','Surfing'],['yoga','Yoga'],['sports','Team sports'],['racquet','Tennis / pickleball'],['golf','Golf'],['hunt','Hunting / fishing'],['yard','Yard or job-site work']];
-const ACT_PH={hike:'I went hiking for ',backpack:'I was backpacking ',climb:'I went climbing for ',snowboard:'I went snowboarding for ',ski:'I went skiing for ',ruck:'I rucked with ',milsim:'Milsim event: ',run:'I ran ',bike:'I rode my bike for ',mtb:'I went mountain biking for ',swim:'I swam for ',paddle:'I paddled for ',surf:'I surfed for ',yoga:'I did yoga for ',sports:'I played ',racquet:'I played pickleball for ',golf:'I played golf, ',hunt:'I went hunting for ',yard:'I did yard work for '};
+const ACTS=[['hike','Hiking'],['backpack','Backpacking trips'],['climb','Climbing'],['snowboard','Snowboarding'],['ski','Skiing'],['ruck','Rucking'],['milsim','Milsim / multi-day events'],['run','Running'],['bike','Road biking'],['mtb','Mountain biking'],['swim','Swimming'],['paddle','Kayak / paddle'],['surf','Surfing'],['yoga','Yoga'],['sports','Team sports'],['racquet','Tennis / pickleball'],['golf','Golf'],['hunt','Hunting / fishing'],['yard','Yard or job-site work'],['sauna','Sauna']];
+const ACT_PH={hike:'I went hiking for ',backpack:'I was backpacking ',climb:'I went climbing for ',snowboard:'I went snowboarding for ',ski:'I went skiing for ',ruck:'I rucked with ',milsim:'Milsim event: ',run:'I ran ',bike:'I rode my bike for ',mtb:'I went mountain biking for ',swim:'I swam for ',paddle:'I paddled for ',surf:'I surfed for ',yoga:'I did yoga for ',sports:'I played ',racquet:'I played pickleball for ',golf:'I played golf, ',hunt:'I went hunting for ',yard:'I did yard work for ',sauna:'I sat in the dry sauna for '};
 
 /* ---------------- storage ---------------- */
 const KEY='recomp2';
@@ -694,6 +727,7 @@ function fixStore(S){
   ['logs','weights','notes','checks','food','acts','waist','adj','hc','prefs','meta','water','fast'].forEach(f=>{if(!isObj(S[f]))S[f]={}});
   S.fast.log=(Array.isArray(S.fast.log)?S.fast.log:[]).filter(x=>isObj(x)&&+x.start>0&&+x.end>+x.start).map(x=>({start:+x.start,end:+x.end,goal:+x.goal||16}));
   if(!(isObj(S.fast.now)&&+S.fast.now.start>0&&S.fast.now.start<=Date.now()+6e4))S.fast.now=null;else S.fast.now.goal=+S.fast.now.goal||16;
+  S.chat=(Array.isArray(S.chat)?S.chat:[]).filter(m=>isObj(m)&&(m.r==='u'||m.r==='a')&&typeof m.t==='string').slice(-60);
   ['profile','plan'].forEach(f=>{if(f in S&&!isObj(S[f]))delete S[f]});
   if(!Array.isArray(S.planHist))S.planHist=[];S.planHist=S.planHist.filter(isObj);
   S.events=(Array.isArray(S.events)?S.events:[]).filter(e=>isObj(e)&&DK.test(e.start||'')).map(e=>{e.end=DK.test(e.end||'')&&e.end>=e.start?e.end:e.start;e.name=String(e.name||'Event');e.id=String(e.id||Math.random().toString(36).slice(2));return e});
@@ -1114,7 +1148,7 @@ const ACT=[ // local fallback: name aliases, MET, kind
  ['lift|lifting|weights|workout a|workout b','Lifting',5,'lift'],['row|rowing','Rowing',7,'cardio'],['assault bike|airbike|sprints|hiit','HIIT',8,'hiit'],
  ['climb|climbing|bouldering|boulder','Climbing',6.5,'sport'],['backpack|backpacking','Backpacking',7,'cardio'],['mountain bike|mountain biking|mtb','Mountain biking',8.5,'cardio'],
  ['kayak|kayaking|paddle|paddling|canoe','Paddling',5,'cardio'],['surf|surfing','Surfing',4,'sport'],['yoga','Yoga',2.8,'other'],['milsim|airsoft','Milsim',6.5,'ruck'],['snowshoe|snowshoeing','Snowshoeing',7,'cardio'],
- ['fishing|hunting','Fishing/hunting',3,'other'],['work|construction|job site|jobsite','Job site work',4.5,'other']];
+ ['sauna|dry sauna|steam room|infrared sauna','Sauna',1.5,'recovery'],['fishing|hunting','Fishing/hunting',3,'other'],['work|construction|job site|jobsite','Job site work',4.5,'other']];
 function localParse(text){
   const t=text.toLowerCase();const out=[];let day=TK;
   if(/yesterday|last night/.test(t))day=YK;
@@ -1125,7 +1159,7 @@ function localParse(text){
   let hit=null,hl=0;ACT.forEach(a=>a[0].split('|').forEach(w=>{if(w.length>hl&&new RegExp('\\b'+form(w)+'\\b').test(t)){hit=a;hl=w.length}}));
   if(hit){let min=60;const h=t.match(/(\d+(?:\.\d+)?)\s*(?:h|hr|hrs|hour|hours)\b/),m=t.match(/(\d+)\s*(?:m|min|mins|minutes)\b/),few=/few hours|couple hours|couple of hours/.test(t);
     if(h)min=+h[1]*60;if(m)min=(h?min:0)+(+m[1]);if(few&&!h)min=180;
-    const kg=(S.weights[TK]||S.weights[Object.keys(S.weights).sort().pop()]||PR.wt||170)*0.4536;out.push({type:'activity',day,name:hit[1],min:Math.round(min),int:'moderate',kind:hit[3],kcal:Math.round(hit[2]*kg*min/60)})}
+    const kg=(S.weights[TK]||S.weights[Object.keys(S.weights).sort().pop()]||PR.wt||170)*0.4536;if(hit[3]==='recovery'&&!h&&!m)min=20;out.push({type:'activity',day,name:hit[1],min:Math.round(min),int:hit[3]==='recovery'?'easy':'moderate',kind:hit[3],kcal:Math.round(hit[2]*kg*min/60)})}
   const clauses=t.split(/[.;\n]|,| then | after | and then | and (?=(?:had|ate|grabbed|got|drank)\b)/);
   const actRe=hit?new RegExp('\\b(?:'+hit[0].split('|').map(form).join('|')+')\\b'):null;
   const food=clauses.filter(c=>!(actRe&&actRe.test(c))).join(', ').replace(/\b(yesterday|today|last night|this morning|after|afterwards)\b/g,' ');
@@ -1140,7 +1174,7 @@ Today is ${DAY[DOW]} ${key(today)}. Yesterday was ${YK}. ${nm}: ${PR.sex==='f'?'
 Rules:
 - Resolve days from words like "yesterday", "last night", "this morning", or weekday names (the most recent one that is not in the future). With no day word, use today, except food described as already eaten "yesterday".
 - Food: split into separate items with a realistic portion for each. Estimate kcal and protein (g) from standard US nutrition data; for chain restaurants use the chain's published numbers when you know them. If no amount is given, assume a typical portion for a ${Math.round(w)} lb ${PR.sex==='f'?'woman':'man'} and put the assumption in "amt" (e.g. "assumed 10 oz"). Mark alcoholic drinks with alc = number of drinks.
-- Activities (sports, cardio, rucking, lifting, yard or job-site work, anything physical): name, minutes, intensity (easy|moderate|hard), kind (lift|cardio|hiit|ruck|sport|walk|other), and kcal burned estimated with MET × ${Math.round(w*0.4536)} kg × hours. "A few hours" = 3 h, "a couple hours" = 2 h. Downhill snowboarding/skiing time includes lifts and breaks, so use MET 4.5–5.5.
+- Activities (sports, cardio, rucking, lifting, yard or job-site work, anything physical): name, minutes, intensity (easy|moderate|hard), kind (lift|cardio|hiit|ruck|sport|walk|recovery|other; sauna, steam room, cold plunge, massage and stretching are recovery with intensity easy and about 1.5 MET), and kcal burned estimated with MET × ${Math.round(w*0.4536)} kg × hours. "A few hours" = 3 h, "a couple hours" = 2 h. Downhill snowboarding/skiing time includes lifts and breaks, so use MET 4.5–5.5.
 - Body weight they state → a weight entry in lb. Anything else worth keeping (pain, sleep, stress, a missed workout and why) → a note.
 - "reply": one or two short sentences in the voice of a direct, encouraging personal trainer. Be honest. Mention a calorie or protein total only if useful. No emojis.
 Return ONLY JSON: {"entries":[{"type":"food","day":"YYYY-MM-DD","items":[{"name":"","amt":"","kcal":0,"p":0,"alc":0}]},{"type":"activity","day":"YYYY-MM-DD","name":"","min":0,"int":"moderate","kind":"sport","kcal":0},{"type":"weight","day":"YYYY-MM-DD","lb":0},{"type":"note","day":"YYYY-MM-DD","text":""}],"reply":""}
@@ -1151,7 +1185,7 @@ function dayLbl(k){return k===TK?'Today':k===YK?'Yesterday':`${DAY[(parse(k).get
 const dayBtn=(k,i)=>`<button type="button" class="lday" data-lday="${i}" aria-label="Day: ${esc(dayLbl(k))}. Tap to change">${esc(dayLbl(k))} ▾</button>`;
 function recentMeals(){const out=[],seen=new Set();Object.keys(S.food).sort().reverse().forEach(k=>(S.food[k]||[]).slice().reverse().forEach(e=>{if(out.length>=6||!e.items||!e.items.length)return;const lbl=e.items.map(x=>x.name).join(', ');const sig=lbl.toLowerCase();if(seen.has(sig))return;seen.add(sig);out.push({lbl,e})}));return out}
 function paintRecent(){const el=document.getElementById('recent');if(!el)return;if(LOG.busy||LOG.draft){el.innerHTML='';return}
-  if(LOG.elseMode){const mine=(PR.acts||[]);const L=[...mine,...ACTS.map(a=>a[0]).filter(a=>!mine.includes(a))].slice(0,12);el.innerHTML=L.map(a=>`<button type="button" data-actpick="${a}">${esc((ACTS.find(x=>x[0]===a)||[a,a])[1])}</button>`).join('');return}const r=recentMeals();el._r=r;el.innerHTML=r.map((x,i)=>`<button type="button" data-rm="${i}" title="${esc(x.lbl)}">+ ${esc(x.lbl)}</button>`).join('')}
+  if(LOG.elseMode){const rec=[];Object.keys(S.acts).sort().reverse().filter(k=>DAYS(parse(k),today)<=30).forEach(k=>(S.acts[k]||[]).forEach(a=>{const h=ACTS.find(x=>x[1].toLowerCase().startsWith((a.name||'').toLowerCase().slice(0,4))&&(a.name||'').length>=4);if(h&&!rec.includes(h[0]))rec.push(h[0])}));const mine=[...new Set([...rec,...(PR.acts||[])])];const L=[...mine,...ACTS.map(a=>a[0]).filter(a=>!mine.includes(a))].slice(0,12);el.innerHTML=L.map(a=>`<button type="button" data-actpick="${a}">${esc((ACTS.find(x=>x[0]===a)||[a,a])[1])}</button>`).join('');return}const r=recentMeals();el._r=r;el.innerHTML=r.map((x,i)=>`<button type="button" data-rm="${i}" title="${esc(x.lbl)}">+ ${esc(x.lbl)}</button>`).join('')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){const x=document.getElementById('recent')._r[+b.dataset.rm];if(!x)return;LOG.reply='';
     LOG.draft={entries:[{type:'food',day:TK,items:JSON.parse(JSON.stringify(x.e.items))}],reply:'',src:'Again: '+x.lbl};paintLog();return}
   const d=e.target.closest('[data-lday]');if(d&&LOG.draft){const en=LOG.draft.entries[+d.dataset.lday];const opts=[TK,YK,key(addDays(today,-2))];en.day=opts[(opts.indexOf(en.day)+1)%3];paintLog()}});
@@ -1183,7 +1217,7 @@ function cleanEntries(v){
   return (Array.isArray(v&&v.entries)?v.entries:[]).slice(0,20).map(e=>{
     if(!e||typeof e!=='object')return null;const day=ok(String(e.day||''));
     if(e.type==='food')return{type:'food',day,items:(Array.isArray(e.items)?e.items:[]).slice(0,30).map(x=>({name:String(x.name||'').slice(0,60),amt:String(x.amt||'').slice(0,40),kcal:Math.min(4000,Math.max(0,Math.round(num(x.kcal)))),p:Math.min(300,Math.max(0,Math.round(num(x.p)))),alc:Math.min(40,Math.max(0,num(x.alc)))})).map(x=>(x.p=Math.min(x.p,Math.ceil(x.kcal/4)+2),x)).filter(x=>x.name)};
-    if(e.type==='activity')return{type:'activity',day,name:String(e.name||'Activity').slice(0,40),min:Math.min(1440,Math.max(1,Math.round(num(e.min,30)))),int:['easy','moderate','hard'].includes(e.int)?e.int:'moderate',kind:['lift','cardio','hiit','ruck','sport','walk','other'].includes(e.kind)?e.kind:'other',kcal:Math.min(12000,Math.max(0,Math.round(num(e.kcal))))};
+    if(e.type==='activity')return{type:'activity',day,name:String(e.name||'Activity').slice(0,40),min:Math.min(1440,Math.max(1,Math.round(num(e.min,30)))),int:['easy','moderate','hard'].includes(e.int)?e.int:'moderate',kind:['lift','cardio','hiit','ruck','sport','walk','recovery','other'].includes(e.kind)?e.kind:'other',kcal:Math.min(12000,Math.max(0,Math.round(num(e.kcal))))};
     if(e.type==='weight'&&num(e.lb)>=70&&num(e.lb)<=600)return{type:'weight',day,lb:Math.round(num(e.lb)*10)/10};
     if(e.type==='note'&&e.text)return{type:'note',day,text:String(e.text).slice(0,300)};
     return null}).filter(e=>e&&(e.type!=='food'||e.items.length));
@@ -1280,7 +1314,7 @@ function renderCI0(){
     document.getElementById('ciStart').onclick=()=>{ciOpen=true;CI=ciDraft();renderCI()};return}
   const prevW=Object.keys(S.weights).filter(k=>k<TK).sort().pop();
   box.innerHTML=`
-<div class="q" style="margin-top:0"><label for="ciW">Morning weight</label><div class="wtin"><input id="ciW" type="number" inputmode="decimal" step="0.1" value="${S.weights[TK]||''}" placeholder="${prevW?S.weights[prevW]:'230.0'}"><span>lb</span></div></div>
+<div class="q" style="margin-top:0"><label for="ciW">Morning weight</label><div class="wtin"><input id="ciW" type="number" inputmode="decimal" step="0.1" value="${S.weights[TK]||''}" placeholder="${prevW?S.weights[prevW]:'230.0'}"><span>lb</span></div>${saunaUser()?'<p class="note" style="margin:6px 0 0">Weigh before the sauna. Sweat can take off 1–2 lb that comes back once you drink.</p>':''}</div>
 <div class="q"><span class="lbl">Energy right now</span><div class="scale" role="group" aria-label="Energy right now">${[['1','Drained'],['2','Low'],['3','OK'],['4','Good'],['5','Great']].map(([v,l])=>`<button type="button" data-e="${v}" aria-pressed="${String(CI.energy)===v}">${v}<small>${l}</small></button>`).join('')}</div></div>
 <div class="q"><span class="lbl">Body</span><div class="opts" role="group" aria-label="Body">${[['good','Feeling good'],['sore','Sore'],['pain','Something hurts']].map(([v,l])=>`<button type="button" data-b="${v}" aria-pressed="${CI.body===v}">${l}</button>`).join('')}</div>
 ${CI.body==='pain'?`<input id="ciPain" type="text" value="${esc(CI.painWhere||'')}" placeholder="Where?" style="margin-top:8px;width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card2);padding:0 12px">`:''}</div>
@@ -1400,7 +1434,7 @@ function renderRings(){
   const el=document.getElementById('rings');if(!el)return;const sec=document.getElementById('ringSec');if(today<START||today>END){sec.hidden=true;return}
   sec.hidden=false;const s=weekStats(addDays(today,-DOW));
   const sk=F('streaks')?streaks():null;const skl=sk?[sk.lw>=2?`${sk.lw}-week lifting streak`:'',sk.pd>=3?`${sk.pd} days of protein in a row`:'',sk.prs?`${sk.prs} record${sk.prs>1?'s':''} this month`:''].filter(Boolean).join(' · '):'';
-  el.innerHTML=`<div class="who rwh"><span>Week ${WK}</span>${F('rewards')?`<span class="rwlv" id="rwLv">Level ${lvOf(S.meta.xp||0)}</span>`:''}</div>${skl?`<p class="note" style="margin:2px 0 0">${esc(skl)}</p>`:''}<div class="rgs">${ring(s.lifts,s.planned,'Lifts','url(#gRing)')}${ring(s.prot,7,`Protein ${PROT} g`,'var(--good)')}${ring(s.wts,7,'Weigh-ins','var(--blue)')}${F('water')?ring(S.water[TK]||0,waterGoal(),'Water today','#22B8CF'):''}</div>${F('water')?`<div class="wbtns"><button type="button" class="btn ghost" data-water="-1" aria-label="One less bottle" ${S.water[TK]?'':'disabled'}>−</button><button type="button" class="btn tint" data-water="1">+ 16 oz water</button></div>`:''}`;el.style.setProperty('--rn',F('water')?4:3);
+  el.innerHTML=`<div class="who rwh"><span>Week ${WK}</span>${F('rewards')?`<span class="rwlv" id="rwLv">Level ${lvOf(S.meta.xp||0)}</span>`:''}</div>${skl?`<p class="note" style="margin:2px 0 0">${esc(skl)}</p>`:''}<div class="rgs">${ring(s.lifts,s.planned,'Lifts','url(#gRing)')}${ring(s.prot,7,`Protein ${PROT} g`,'var(--good)')}${ring(s.wts,7,'Weigh-ins','var(--blue)')}${F('water')?ring(S.water[TK]||0,waterGoal(),saunaMin(TK)?'Water · sauna':'Water today','#22B8CF'):''}</div>${F('water')?`<div class="wbtns"><button type="button" class="btn ghost" data-water="-1" aria-label="One less bottle" ${S.water[TK]?'':'disabled'}>−</button><button type="button" class="btn tint" data-water="1">+ 16 oz water</button></div>`:''}`;el.style.setProperty('--rn',F('water')?4:3);
   // rings fill in from where they were
   requestAnimationFrame(()=>requestAnimationFrame(()=>el.querySelectorAll('.arc').forEach(a=>{a.style.strokeDasharray=a.dataset.d;RINGP[a.dataset.k]=a.dataset.d})))
 }
@@ -1562,7 +1596,7 @@ Rules:
 - "week" has 7 entries, Monday first. Lifting days get "wo":"A","B" or "alt" (alternates A and B by week; use it when there are 3 lifting days). Put cardio on their cardio days, rest on the others. When a day is both a lifting day and a cardio day, make it a lift day with "plus":{"t":"short cardio title","txt":"what to do after lifting, one sentence"} and "fin":null; otherwise "plus" is null.
 - New lifters: 2 sets for the first 2 weeks. Use a deload week (one fewer set, no finisher) around 60% of the way through plans of 10+ weeks.
 - checkpoints: start, two midpoints and the end date with realistic target weights (lose about 0.5–1% of body weight a week at most). Empty list if weight is not the goal.
-- Work with their other activities: a regular weekend hike or ride can be a cardio day, climbing wants pulling and grip work, rucking and multi-day events want loaded carries, legs and progressive rucks, snow sports want legs and core. Build up toward any event coming up.
+- Work with their other activities: a regular weekend hike or ride can be a cardio day, climbing wants pulling and grip work, rucking and multi-day events want loaded carries, legs and progressive rucks, snow sports want legs and core. A sauna habit is recovery, not cardio: never count it as a cardio day, and keep hard sessions off right after a long sauna. Build up toward any event coming up.
 - tips: 2–4 short "if this happens, do that" rules.
 ${extra?`They also said: """${extra.replace(/"""/g,'"')}"""\n`:''}Return ONLY JSON in this shape: ${PLAN_JSON}`;
 }
@@ -2302,7 +2336,7 @@ function renderFR(){
     rows.push(`<tr><td>${DAY[(parse(k).getDay()+6)%7]} ${fmtD(parse(k))}</td><td>${f.n?'≈ '+fmtN(f.kcal):'–'}</td><td>${f.n?fmtN(f.p)+' g':'–'}</td><td>${esc(act||'–')}${c&&c.energy?` · ${c.energy}/5`:''}</td></tr>`)}
   tb.innerHTML=rows.join('')||`<tr><td colspan="4" class="note">Tell the log box on the Today tab what you ate and did, and it shows up here.</td></tr>`;
 }
-function renderEverything(){computeTarget();renderPlanBox();renderToday();renderRings();renderTargets();renderReport();renderBody();renderCI();renderCoach();renderFR();renderChart();renderHist();paintLog();renderReady();renderCal();renderFast();renderFastHist();widgetPush()}
+function renderEverything(){computeTarget();renderPlanBox();if(typeof renderChat==='function')renderChat();renderToday();renderRings();renderTargets();renderReport();renderBody();renderCI();renderCoach();renderFR();renderChart();renderHist();paintLog();renderReady();renderCal();renderFast();renderFastHist();widgetPush()}
 
 /* ---------------- workouts tab ---------------- */
 let woSel=(tp.wo&&today>=START)?tp.wo:'A';
@@ -2509,9 +2543,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!I.el.hidden)closeI
 let tt;function toast(m,undo){const t=document.getElementById('toast');t.textContent=m;if(undo){const b=document.createElement('button');b.type='button';b.textContent='Undo';b.onclick=()=>{t.hidden=true;clearTimeout(tt);haptic('light');undo()};t.appendChild(b)}t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,undo?4500:2200)}
 
 /* ---------------- tabs ---------------- */
-const P=document.getElementById('pages'),ids=['today','workouts','progress','settings'];const tabs=[...document.querySelectorAll('[data-tab]')];
+const P=document.getElementById('pages'),ids=['today','workouts','progress','chat','settings'];const tabs=[...document.querySelectorAll('[data-tab]')];
 function mark(id){tabs.forEach(t=>t.setAttribute('aria-selected',String(t.dataset.tab===id)))}
-function show(id,instant){const i=ids.indexOf(id);if(i<0)return;P.scrollTo({left:i*P.clientWidth,behavior:instant?'auto':'smooth'});mark(id);if(location.hash!=='#'+id)history.replaceState(null,'','#'+id)}
+function show(id,instant){const i=ids.indexOf(id);if(i<0)return;if(id==='chat'&&!CHAT.busy)renderChat();P.scrollTo({left:i*P.clientWidth,behavior:instant?'auto':'smooth'});mark(id);if(location.hash!=='#'+id)history.replaceState(null,'','#'+id)}
 tabs.forEach(t=>t.addEventListener('click',()=>{const id=t.dataset.tab;if(t.getAttribute('aria-selected')==='true')document.getElementById(id).scrollTo({top:0,behavior:'smooth'});show(id)}));
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){e.preventDefault();show(g.dataset.go)}});
 let tm;P.addEventListener('scroll',()=>{clearTimeout(tm);tm=setTimeout(()=>{const id=ids[Math.round(P.scrollLeft/P.clientWidth)];mark(id);if(location.hash!=='#'+id)history.replaceState(null,'','#'+id)},80)});
@@ -2578,7 +2612,10 @@ function renderTodayLog(){const el=document.getElementById('tlog');if(!el)return
 document.addEventListener('click',e=>{const b=e.target.closest('[data-swdel]');if(b){haptic('light');swipeDel(b.dataset.swdel)}});
 
 /* water */
-function waterGoal(){const w=S.weights[TK]||S.weights[Object.keys(S.weights).sort().pop()]||PR.wt||170;return Math.max(4,Math.round(Math.min(140,Math.max(64,w/2))/16))}
+const isSauna=a=>a&&(a.kind==='recovery'||/sauna|steam/i.test(a.name||''))&&/sauna|steam/i.test(a.name||'');
+const saunaMin=k=>dayActs(k).filter(isSauna).reduce((t,a)=>t+(+a.min||0),0);
+const saunaUser=()=>(PR.acts||[]).includes('sauna')||Object.keys(S.acts).some(k=>DAYS(parse(k),today)<=30&&(S.acts[k]||[]).some(isSauna));
+function waterGoal(){const w=S.weights[TK]||S.weights[Object.keys(S.weights).sort().pop()]||PR.wt||170;const sm=saunaMin(TK);return Math.max(4,Math.round(Math.min(140,Math.max(64,w/2))/16))+(sm?Math.min(3,Math.ceil(sm/15)):0)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-water]');if(!b)return;const n=Math.max(0,Math.min(30,(S.water[TK]||0)+(+b.dataset.water)));
   if(n)S.water[TK]=n;else delete S.water[TK];touch(TK);haptic(+b.dataset.water>0?'light':'medium');renderRings();renderTodayLog();
   if(+b.dataset.water>0)n===waterGoal()?reward(10,'Water goal done',true):reward(2,`${n*16} oz of water`)});
@@ -2618,7 +2655,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-exd]');if(
 /* consistency calendar */
 const CAL={m:0,sel:null};
 function dayStatus(k){const d=parse(k);if(d>today)return 'fut';if(d<START||d>END)return liftDone(k)?'lift':'pre';if(liftDone(k))return 'lift';
-  if((S.acts[k]||[]).some(x=>x.min>=20&&x.kind!=='walk'))return 'act';if(holidayOn(k))return 'hol';const p=dayPlan(d);if(p.event)return 'act';
+  if((S.acts[k]||[]).some(x=>x.min>=20&&x.kind!=='walk'&&x.kind!=='recovery'))return 'act';if(holidayOn(k))return 'hol';const p=dayPlan(d);if(p.event)return 'act';
   if(p.wo)return k===TK?'todo':'miss';return 'rest'}
 function renderCal(){const el=document.getElementById('calBox');if(!el)return;
   const base=new Date(today.getFullYear(),today.getMonth()+CAL.m,1),y=base.getFullYear(),mo=base.getMonth(),days=new Date(y,mo+1,0).getDate(),lead=(base.getDay()+6)%7;
@@ -2746,7 +2783,7 @@ function renderFast(){const sec=document.getElementById('fastSec');if(!sec)retur
 <p class="note" style="text-align:center;margin:4px 0 12px">Started ${tclock(f.start)}${new Date(f.start).toDateString()!==new Date().toDateString()?` ${DAY[(new Date(f.start).getDay()+6)%7]}`:''} · goal at ${tclock(f.start+goal*3600000)}${new Date(f.start+goal*3600000).toDateString()!==new Date().toDateString()?` ${DAY[(new Date(f.start+goal*3600000).getDay()+6)%7]}`:''}</p>
 ${chips}<div class="acts"><button class="btn" type="button" data-fast="end" style="flex:1 1 100%">End fast now</button><button class="btn ghost" type="button" data-fast="endearlier" style="flex:1">Ended earlier</button><button class="btn ghost" type="button" data-fast="edit" style="flex:1">Edit start</button></div>
 <div id="fEnd" hidden><label class="ql">Stopped fasting at</label><input class="qi" type="datetime-local" id="fEndIn"><div class="acts"><button class="btn tint" type="button" data-fast="endat" style="flex:1">End fast at this time</button></div></div>
-<div id="fEdit" hidden><label class="ql">Started at</label><input class="qi" type="datetime-local" id="fEditIn"><div class="acts"><button class="btn tint" type="button" data-fast="editsave">Save start time</button></div></div>${long}`;
+${saunaMin(TK)?'<p class="note fwarn">Sauna while fasting: drink water before and after, and get some salt if you feel light-headed.</p>':''}<div id="fEdit" hidden><label class="ql">Started at</label><input class="qi" type="datetime-local" id="fEditIn"><div class="acts"><button class="btn tint" type="button" data-fast="editsave">Save start time</button></div></div>${long}`;
     const tick=()=>{const e=Date.now()-f.start,h=e/3600000,el2=document.getElementById('fEl');if(!el2){clearInterval(renderFast.iv);return}
       el2.textContent=hms(e);const a=document.getElementById('fArc');if(a)a.setAttribute('stroke-dasharray',`${(C*Math.min(1,h/goal)).toFixed(1)} ${C.toFixed(1)}`);
       const st=fastStage(h);document.getElementById('fStage').textContent=h>=goal?`Goal reached · ${st[1]}`:st[1];document.getElementById('fStageD').textContent=st[2];
@@ -2757,6 +2794,73 @@ ${chips}<div class="acts"><button class="btn" type="button" data-fast="end" styl
 <p style="margin:4px 0 0">${last?`Eating window open for <b>${hm(since)}</b>. Last fast: ${hm(last.end-last.start)}${last.end-last.start>=last.goal*3600000?' ✓':''}. <button type="button" class="lnkb" data-fhe="${S.fast.log.length-1}" data-fhjump="1">Edit</button>`:'Pick a fast and start the timer when you finish eating.'}</p>
 ${chips}<div class="acts"><button class="btn" type="button" data-fast="start" style="flex:1">Start ${goal===23?'OMAD':goal+'-hour'} fast</button><button class="btn ghost" type="button" data-fast="earlier">Started earlier</button></div>
 <div id="fEdit" hidden><label class="ql">Stopped eating at</label><input class="qi" type="datetime-local" id="fEditIn"><div class="acts"><button class="btn tint" type="button" data-fast="startat">Start from then</button></div></div>${long}`}}
+/* ---------------- coach chat ---------------- */
+const CHAT={busy:false,err:null};
+const CHAT_SUG=['Is black coffee OK while fasting?','What should I eat after a workout?','Why did my weight go up this week?','Is the sauna good for recovery?','How do I hit my protein on a busy day?','Am I losing too fast?'];
+function mdLite(t){const out=[];let list=null;
+  const inl=x=>esc(x).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g,'$1<i>$2</i>');
+  String(t).replace(/\r/g,'').split('\n').forEach(l=>{const b=l.match(/^\s*[-*•]\s+(.*)/),n=l.match(/^\s*\d+[.)]\s+(.*)/);
+    if(b||n){const tag=b?'ul':'ol';if(!list||list.tag!==tag){list={tag,items:[]};out.push(list)}list.items.push(inl((b||n)[1]));return}
+    list=null;const h=l.replace(/^#+\s*/,'').trim();if(h)out.push('<p>'+inl(h)+'</p>')});
+  return out.map(x=>typeof x==='string'?x:`<${x.tag}>${x.items.map(i=>`<li>${i}</li>`).join('')}</${x.tag}>`).join('')}
+function chatCtx(){if(NEEDS_SETUP)return 'They have not finished setting up the app yet.';
+  const lastW=Object.keys(S.weights).sort().slice(-10).map(k=>`${k} ${S.weights[k]}`).join(', ');
+  const days=[6,5,4,3,2,1].map(i=>key(addDays(today,-i))).filter(k=>parse(k)>=START);
+  const fasts=S.fast.log.slice(-5).map(f=>`${new Date(f.start).toLocaleDateString()} ${hm(f.end-f.start)} (goal ${f.goal} h)`).join('; ');
+  return `${profileText(PR)}
+Plan: ${PL.title||'recomp'}, week ${WK} of ${WEEKS}. Calories: lift days ${PL.kcal.lift}, rest days ${PL.kcal.rest}, never below ${PL.kcal.floor}. Today's target ${kcFor(today)} kcal, protein ${PROT} g. Cut speed: ${S.prefs.cut||'standard'}.
+Weekly plan: ${PL.week.map((d,i)=>`${DAY[i]} ${d.type==='lift'?'Workout '+d.wo:d.t||d.type}`).join(', ')}.
+Recent weigh-ins: ${lastW||'none'}.
+Last days:
+${days.map(daySummary).join('\n')||'(plan just started)'}
+Today so far: ${daySummary(TK)}
+Water today: ${(S.water[TK]||0)*16} oz of a ${waterGoal()*16} oz goal.${F('fasting')?`\nFasting: ${S.fast.now?`fasting now for ${hm(Date.now()-S.fast.now.start)} toward ${S.fast.now.goal} h`:'not fasting right now'}. Recent fasts: ${fasts||'none'}.`:''}`}
+function renderChat(){const el=document.getElementById('chatLog');if(!el)return;
+  const L=S.chat,on=smartOn();
+  let h='';
+  if(!L.length)h+=`<div class="msg a"><p>Hi${PR.name?' '+esc(PR.name):''}. Ask me anything about training, food, fasting or recovery. I can see your plan and what you've logged this week, so answers fit you.</p>${on?'':'<p class="note">Coach answers come from Claude. Add your API key under App on the Settings tab first.</p><p><button type="button" class="btn tint" data-go="settings">Go to Settings</button></p>'}</div>`;
+  h+=L.map(m=>m.r==='u'?`<div class="msg u">${esc(m.t)}</div>`:`<div class="msg a">${mdLite(m.t)}</div>`).join('');
+  if(CHAT.busy)h+='<div class="msg a dots" aria-label="Coach is typing"><span></span><span></span><span></span></div>';
+  if(CHAT.err)h+=`<div class="msg a err"><p>${esc(CHAT.err)}</p><p><button type="button" class="btn tint" data-chat="retry">Try again</button></p></div>`;
+  if(L.length)h+=`<div class="chatmeta"><span>Not medical advice. See a doctor for anything that hurts or worries you.</span><button type="button" class="lnkb" data-chat="clear">Clear chat</button></div>`;
+  el.innerHTML=h;
+  const sg=document.getElementById('chatSug');if(sg){sg.hidden=L.length>2||CHAT.busy;sg.innerHTML=CHAT_SUG.map(q=>`<button type="button" data-chatq="${esc(q)}">${esc(q)}</button>`).join('')}
+  const b=document.getElementById('chatSend');if(b)b.disabled=CHAT.busy;
+  const pg=document.getElementById('chat');if(pg){const go=()=>{pg.scrollTop=pg.scrollHeight};requestAnimationFrame(go);setTimeout(go,350)}}
+async function chatAsk(q){q=String(q||'').trim().slice(0,1500);if(!q||CHAT.busy)return;
+  if(!smartOn()){CHAT.err='Coach answers come from Claude. Add your API key under App on the Settings tab.';renderChat();return}
+  if(!(S.chat.length&&S.chat[S.chat.length-1].r==='u'&&S.chat[S.chat.length-1].t===q))S.chat.push({r:'u',t:q,ts:Date.now()});
+  S.chat=S.chat.slice(-60);CHAT.busy=true;CHAT.err=null;save();renderChat();
+  const hist=S.chat.slice(-13,-1).map(m=>`${m.r==='u'?'Them':'You'}: ${m.t}`).join('\n\n');
+  const prompt=`You are the coach inside ${PR.name||'the user'}'s fitness app, answering their question in a chat. It's ${DAYL[DOW]} ${TK}.
+What the app knows about them:
+${chatCtx()}
+
+How to answer:
+- Answer the question directly first, then the one or two details that matter for them. Use their numbers and plan when they help. Keep it short: usually under 120 words, a short list only when it really helps. Plain words, no headings.
+- Stick to fitness, training, nutrition, fasting, sleep and recovery. For anything else, say in one line that you're here for training and food questions.
+- Be honest. If something they're doing works against their goal, say so kindly and say what to do instead.
+- Stay inside the app's guardrails: never suggest eating under ${PL.kcal.floor} kcal a day, losing more than about 1% of body weight a week, fasting past 72 hours, or training through sharp pain.
+- You're not a doctor. For chest pain, fainting, injuries that don't settle, medication questions, pregnancy, diabetes, or eating-disorder history, tell them to check with a doctor, and still give the safe general part of the answer.
+- To change their plan, they use "Change something" on the Settings tab; to log food or activity, the box on the Today tab. Point there when it fits. You can't change anything yourself.
+${hist?`\nEarlier in this chat:\n${hist}\n`:''}
+Their question: ${q}
+
+Return ONLY JSON: {"reply":"your answer"}`;
+  try{let v=null;
+    if(CL.sample){try{v=await CL.sample.json(prompt,{modelTier:'default'})}catch(e){if(e&&e.code==='not_granted')CL.sample=null;if(!getKey())throw e}}
+    if(!v&&getKey())v=await apiJSON(prompt,'claude-sonnet-5-5',1200);
+    const r=v&&typeof v.reply==='string'?v.reply.trim():'';if(!r)throw new Error('no JSON');
+    S.chat.push({r:'a',t:r.slice(0,4000),ts:Date.now()});S.chat=S.chat.slice(-60);save()}
+  catch(e){CHAT.err=whyFail(e)}
+  CHAT.busy=false;renderChat()}
+document.addEventListener('click',e=>{const q=e.target.closest('[data-chatq]');if(q){chatAsk(q.dataset.chatq);return}
+  const c=e.target.closest('[data-chat]');if(!c)return;
+  if(c.dataset.chat==='retry'){const last=[...S.chat].reverse().find(m=>m.r==='u');CHAT.err=null;if(last)chatAsk(last.t);else renderChat()}
+  if(c.dataset.chat==='clear'){const old=S.chat;S.chat=[];CHAT.err=null;save();renderChat();toast('Chat cleared',()=>{S.chat=old;save();renderChat()})}});
+document.addEventListener('submit',e=>{if(e.target.id!=='chatForm')return;e.preventDefault();const t=document.getElementById('chatIn');const v=t.value;t.value='';t.style.height='';chatAsk(v)});
+document.addEventListener('input',e=>{if(e.target.id!=='chatIn')return;const t=e.target;t.style.height='auto';t.style.height=Math.min(140,t.scrollHeight)+'px'});
+document.addEventListener('keydown',e=>{if(e.target.id==='chatIn'&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();document.getElementById('chatForm').requestSubmit()}});
 const dtl=ms=>{const d=new Date(ms);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`};
 document.addEventListener('click',e=>{const g=e.target.closest('[data-fgoal]');if(g){S.prefs.fastGoal=+g.dataset.fgoal;if(S.fast.now){S.fast.now.goal=+g.dataset.fgoal;fastNotify()}save();haptic('light');renderFast();return}
   const b=e.target.closest('[data-fast]');if(!b)return;const a=b.dataset.fast;

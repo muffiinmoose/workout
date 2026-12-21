@@ -1,4 +1,4 @@
-const C='recomp-v20';
+const C='recomp-v21';
 // pictures are cached the first time they are shown, for the figure this phone uses
 const CORE=['./','index.html','foods.js','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png','fonts/archivo.woff2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(CORE)));self.skipWaiting()});
