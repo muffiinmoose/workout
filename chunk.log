@@ -1,0 +1,17 @@
+a5 63 KB anim 7 KB still
+m a5 420s
+b7 78 KB anim 11 KB still
+m b7 473s
+x_bench 123 KB anim 17 KB still
+m x_bench 454s
+x_dbrow 73 KB anim 8 KB still
+m x_dbrow 422s
+x_jj 65 KB anim 6 KB still
+m x_jj 288s
+x_pullup 101 KB anim 11 KB still
+m x_pullup 365s
+x_trxy 91 KB anim 8 KB still
+m x_trxy 382s
+bpy                5.3.1
+numpy              2.5.5
+pillow             13.0.0
