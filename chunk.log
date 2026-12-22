@@ -1,0 +1,17 @@
+a6t 37 KB anim 7 KB still
+m a6t 174s
+x_bandwalk 98 KB anim 8 KB still
+m x_bandwalk 197s
+x_bridge 92 KB anim 11 KB still
+m x_bridge 220s
+x_deadlift 92 KB anim 11 KB still
+m x_deadlift 190s
+x_kbdl 87 KB anim 9 KB still
+m x_kbdl 184s
+x_rdfly 67 KB anim 8 KB still
+m x_rdfly 211s
+x_wallball 60 KB anim 9 KB still
+m x_wallball 138s
+bpy                5.3.1
+numpy              2.5.5
+pillow             13.0.0
