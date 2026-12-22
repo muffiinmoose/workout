@@ -1,0 +1,17 @@
+a6h 63 KB anim 7 KB still
+f a6h 297s
+x_bandpull 45 KB anim 7 KB still
+f x_bandpull 310s
+x_birddog 120 KB anim 10 KB still
+f x_birddog 547s
+x_deadbug 116 KB anim 8 KB still
+f x_deadbug 576s
+x_jumpsquat 84 KB anim 6 KB still
+f x_jumpsquat 273s
+x_pushup 122 KB anim 11 KB still
+f x_pushup 366s
+x_twist 85 KB anim 10 KB still
+f x_twist 363s
+bpy                5.3.1
+numpy              2.5.5
+pillow             13.0.0
