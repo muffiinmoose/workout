@@ -1,0 +1,17 @@
+a7 142 KB anim 11 KB still
+f a7 157s
+x_bbcurl 66 KB anim 8 KB still
+f x_bbcurl 149s
+x_burpee 137 KB anim 8 KB still
+f x_burpee 220s
+x_diamond 115 KB anim 11 KB still
+f x_diamond 189s
+x_kbswing 65 KB anim 7 KB still
+f x_kbswing 111s
+x_revlunge 115 KB anim 7 KB still
+f x_revlunge 183s
+x_wallsit 101 KB anim 8 KB still
+f x_wallsit 199s
+bpy                5.3.1
+numpy              2.5.5
+pillow             13.0.0
