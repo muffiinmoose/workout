@@ -1,0 +1,17 @@
+a3 149 KB anim 16 KB still
+f a3 334s
+b5c 60 KB anim 7 KB still
+f b5c 310s
+x_bbsquat 97 KB anim 10 KB still
+f x_bbsquat 302s
+x_climber 106 KB anim 13 KB still
+f x_climber 294s
+x_hipthrust 100 KB anim 11 KB still
+f x_hipthrust 341s
+x_pike 104 KB anim 11 KB still
+f x_pike 331s
+x_stpress 56 KB anim 8 KB still
+f x_stpress 293s
+bpy                5.3.1
+numpy              2.5.5
+pillow             13.0.0
