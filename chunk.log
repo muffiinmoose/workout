@@ -1,0 +1,15 @@
+b1 89 KB anim 10 KB still
+f b1 375s
+x_bbfloor 104 KB anim 13 KB still
+f x_bbfloor 491s
+x_bwsquat 85 KB anim 8 KB still
+f x_bwsquat 371s
+x_dip 96 KB anim 12 KB still
+f x_dip 414s
+x_kick 85 KB anim 12 KB still
+f x_kick 413s
+x_sideplank 109 KB anim 9 KB still
+f x_sideplank 362s
+bpy                5.3.1
+numpy              2.5.5
+pillow             13.0.0
