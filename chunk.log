@@ -1,0 +1,17 @@
+a2 133 KB anim 18 KB still
+f a2 414s
+b4 110 KB anim 9 KB still
+f b4 398s
+x_bbrow 77 KB anim 8 KB still
+f x_bbrow 414s
+x_chinup 98 KB anim 10 KB still
+f x_chinup 360s
+x_highknee 62 KB anim 7 KB still
+f x_highknee 278s
+x_legraise 72 KB anim 10 KB still
+f x_legraise 412s
+x_split 89 KB anim 8 KB still
+f x_split 372s
+bpy                5.3.1
+numpy              2.5.5
+pillow             13.0.0
