@@ -28,7 +28,7 @@ for e in sys.argv[1:]:
     sti=Image.open(d+'/still.png'); 
     comp(sti,720,stage(720),square(bbox([sti]),sti.width)).save(f'{APP}/img{SUB}/{e}.webp','WEBP',quality=82,method=6)
     S=520; bg=stage(S); bx=square(bbox(fr),fr[0].width); fr=[comp(f,S,bg,bx) for f in fr]
-    n=len(fr); seq=list(range(n))+list(range(n-2,0,-1)); dur=[70]*len(seq); dur[0]=450; dur[n-1]=450
-    fs=[fr[i] for i in seq]
-    fs[0].save(f'{APP}/anim{SUB}/{e}.webp','WEBP',save_all=True,append_images=fs[1:],duration=dur,loop=0,quality=68,method=6)
+    import json
+    dur=json.load(open(d+'/dur.json'))
+    fr[0].save(f'{APP}/anim{SUB}/{e}.webp','WEBP',save_all=True,append_images=fr[1:],duration=dur,loop=0,quality=66,method=6)
     print(e,os.path.getsize(f'{APP}/anim{SUB}/{e}.webp')//1024,'KB anim',os.path.getsize(f'{APP}/img{SUB}/{e}.webp')//1024,'KB still')

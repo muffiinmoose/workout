@@ -80,9 +80,34 @@ class Body:
                 if 'hang' in hd:
                     hd=dict(hd); hd['grip']=(Tcl@L['sh'])+nz(Vector(hd.get('hang_dir',(0,-0.1,-1))))*hd['hang']
                 Rh=frame(hd['fing'],hd['palm'])@frame(L['yh'],L['palm']).inverted()
-                W=Vector(hd['grip'])-Rh@(L['grip']-L['wr'])
                 Sw=Tcl@L['sh']
-                E=s.ik(Sw,W,L['a'],L['b'],hd['pole'])
+                if hd.get('bar'):
+                    # both hands fixed on a straight bar: swing the elbow until the forearm lines up with the grip,
+                    # staying on the side where an overhand (or underhand) grip is possible
+                    W=Vector(hd['grip'])-Rh@(L['grip']-L['wr']); ax0=nz(W-Sw); y0=nz(Rh@L['yh']); p0=nz(Rh@L['palm']); th0=nz(p0.cross(y0))
+                    want=(105,190) if hd.get('under') else (-15,88)
+                    def cost(aa):
+                        pl=Matrix.Rotation(aa,3,ax0)@Vector(hd['pole']); Ek=s.ik(Sw,W,L['a'],L['b'],pl); f_=nz(W-Ek); u_=nz(Ek-Sw); n_=u_.cross(f_); sn_=n_.length; n_=nz(n_)
+                        dv=abs(math.degrees(math.asin(max(-1,min(1,f_.dot(th0)))))); pp_=p0-f_*p0.dot(f_)
+                        pr=math.degrees(math.atan2(pp_.dot(n_)*sg,pp_.dot(f_.cross(n_)))); pr=pr+360 if pr<-90 else pr
+                        ex=max(0,want[0]-pr,pr-want[1])
+                        return max(0,dv-6)**2+0.03*math.degrees(aa)**2+min(1,sn_*2)*1.2*ex**2
+                    if 'plan' in hd: hd['plan'][:]=[cost(math.radians(q*4)) for q in range(-32,33)]
+                    if 'swing' in hd: lo_=hi_=hd['swing']
+                    else:
+                        best=min((cost(math.radians(q*4)),math.radians(q*4)) for q in range(-32,33)); lo_,hi_=best[1]-math.radians(4),best[1]+math.radians(4)
+                        for _ in range(16):
+                            m1=lo_+(hi_-lo_)/3; m2=hi_-(hi_-lo_)/3
+                            if cost(m1)<cost(m2): hi_=m2
+                            else: lo_=m1
+                    hd=dict(hd); hd['pole']=Matrix.Rotation((lo_+hi_)/2,3,ax0)@Vector(hd['pole'])
+                for _k in range(8):
+                    W=Vector(hd['grip'])-Rh@(L['grip']-L['wr'])
+                    E=s.ik(Sw,W,L['a'],L['b'],hd['pole'])
+                    Rn=s.wrist_limit(S,L,Sw,E,W,Rh,hd)
+                    if Rn is None: break
+                    Rh=Rn
+                W=Vector(hd['grip'])-Rh@(L['grip']-L['wr']); E=s.ik(Sw,W,L['a'],L['b'],hd['pole'])
                 u=nz(E-Sw); f=nz(W-E); n=u.cross(f)
                 if n.length<1e-4: n=Vector(hd.get('hinge',(1,0,0)))
                 n=nz(n)
@@ -152,6 +177,44 @@ class Body:
         for n in s.arm.bones.keys():
             if n not in T: T[n]=Tn
         s.apply(T); s.last_hands=hands; return T
+    def wrist_limit(s,S,L,Sw,E,W,Rh,hd):
+        """keep the wrist inside what a real one can do. Returns a corrected hand rotation or None if it is fine.
+        ext + = bent back; dev = sideways. hd['wr']=(min ext,max ext,max dev); hd['bar']: the thumb axis is fixed by a straight bar."""
+        flat=hd.get('curl',0.85)<0.3
+        lo,hi,dv=hd.get('wr') or ((-10,84,14) if flat else (-6,16,9))
+        lo,hi,dv=(math.radians(v) for v in (lo,hi,dv))
+        f=nz(W-E); u=nz(E-Sw); y=nz(Rh@L['yh']); p=nz(Rh@L['palm']); sg=1 if S=='L' else -1
+        th=nz(p.cross(y))*sg
+        dev=math.asin(max(-1,min(1,f.dot(th)))); done=True
+        if not hd.get('bar'):
+            # turning of the forearm: palm fully up .. palm fully down
+            n=u.cross(f)
+            if n.length>0.12:
+                n=nz(n); q=f.cross(n); pp=p-f*p.dot(f)
+                if pp.length>1e-3:
+                    pr=math.degrees(math.atan2(pp.dot(n)*sg,pp.dot(q)))
+                    if pr<-90: pr+=360
+                    P0,P1=hd.get('pron',(2,184))
+                    ex=(pr-P1 if pr>P1 else (pr-P0 if pr<P0 else 0))
+                    if abs(ex)>0.8 and not flat:
+                        best=None
+                        for sn in (1,-1):
+                            M=Matrix.Rotation(math.radians(ex*sn),3,f); p2=M@p; pp2=p2-f*p2.dot(f)
+                            v=math.degrees(math.atan2(pp2.dot(n)*sg,pp2.dot(q)))
+                            v=v if v>=-90 else v+360; e2=max(0,v-P1,P0-v)
+                            if best is None or e2<best[0]: best=(e2,M)
+                        Rh=best[1]@Rh; y=nz(Rh@L['yh']); p=nz(Rh@L['palm']); th=nz(p.cross(y))*sg; dev=math.asin(max(-1,min(1,f.dot(th)))); done=False
+            if abs(dev)>dv+0.01:
+                d2=max(-dv,min(dv,dev)); th=nz(nz(th-f*f.dot(th))*math.cos(d2)+f*math.sin(d2)); done=False
+                y=nz(y-th*y.dot(th)); p=nz(y.cross(th))*sg if False else nz(p-th*p.dot(th)-y*nz(p-th*p.dot(th)).dot(y))
+        fp=f-th*f.dot(th)
+        if fp.length<0.2: return None if done else frame(y,p)@frame(L['yh'],L['palm']).inverted()
+        fp=nz(fp); ext=math.atan2(fp.dot(p),fp.dot(y)); e2=max(lo,min(hi,ext))
+        if abs(e2-ext)>0.01:
+            g=nz(p*math.cos(ext)-y*math.sin(ext))
+            y=fp*math.cos(e2)-g*math.sin(e2); p=g*math.cos(e2)+fp*math.sin(e2); done=False
+        if done: return None
+        return frame(y,p)@frame(L['yh'],L['palm']).inverted()
     def ik(s,S,W,a,b,pole):
         d=W-S; L=d.length; L=min(max(L,abs(a-b)+1e-4),a+b-1e-4)
         dn=nz(d); x=(a*a-b*b+L*L)/(2*L); h=math.sqrt(max(a*a-x*x,0))

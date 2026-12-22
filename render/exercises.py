@@ -3,7 +3,8 @@ from mathutils import Vector, Matrix
 def ease(t): return 0.5-0.5*math.cos(math.pi*t)
 def lerp(a,b,t):
     if isinstance(a,(int,float)): return a+(b-a)*t
-    return tuple(x+(y-x)*t for x,y in zip(a,b))
+    r=tuple(x+(y-x)*t for x,y in zip(a,b))
+    return Vector(r) if isinstance(a,Vector) or isinstance(b,Vector) else r
 def Rx(a): return Matrix.Rotation(a,3,'X')
 def Ry(a): return Matrix.Rotation(a,3,'Y')
 def Rz(a): return Matrix.Rotation(a,3,'Z')
@@ -306,3 +307,4 @@ class ReverseCrunch:
         return dict(pelvis_R=R,pelvis_at=root,flex=g*1.05,flex_dist=[0.4,0.3,0.18,0.08,0.04],neck=0.25-0.1*t,foot=feet,hand=hands)
     def update(s,t,T,ctx): pass
 import exercises2
+import exercises3, exercises4

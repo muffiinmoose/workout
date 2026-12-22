@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        chunk: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]
+        chunk: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,7 +26,7 @@ jobs:
           sudo mkdir -p /home/claude && sudo chown $USER /home/claude
           ln -s $GITHUB_WORKSPACE/render /home/claude/r3d && mkdir -p /home/claude/app2
           set -o pipefail
-          bash render/run_chunk.sh ${{ matrix.chunk }} 16 2>&1 | tee /tmp/chunk.log
+          bash render/run_chunk.sh ${{ matrix.chunk }} 20 2>&1 | tee /tmp/chunk.log
       - name: Save the log
         if: always()
         run: |
@@ -39,6 +39,7 @@ jobs:
           git add . && git commit -q -m "render log ${{ matrix.chunk }} (${{ job.status }})"
           git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} render-log-${{ matrix.chunk }}
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: frames-${{ matrix.chunk }}
           path: /home/claude/app2

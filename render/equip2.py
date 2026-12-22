@@ -117,73 +117,71 @@ def utility_bench(mm,loc=(0,0,0)):
     e=group('ubench'); parent(P,e); e.location=loc; return e
 
 class Xtreme2SE:
-    """Bowflex Xtreme 2 SE-style: user sits facing -y with back to the pad. Origin = floor under seat centre line."""
-    def __init__(s,mm):
-        F=mm['frame']; G=mat('gray',(0.42,0.43,0.45),0.4,0.5); RED=mat('red',(0.62,0.04,0.05),0.45); P=[]
+    """Bowflex Xtreme 2 SE. Seat faces -y. Rods stand in a rod box behind the tower and fan out to BOTH sides in a V;
+    the cables pull the rod tips down toward pulleys on the rear feet (checked against photos of the machine)."""
+    L=1.34; N=5
+    def __init__(s,mm,seat=True):
+        F=mm['frame']; G=mat('gray',(0.42,0.43,0.45),0.4,0.5); RED=mat('red',(0.62,0.04,0.05),0.45); P=[]; s.mm=mm
         def b(name,size,loc,m=F,bev=0.008,rot=(0,0,0)):
             o=box(name,size,m,bev); o.location=loc; o.rotation_euler=rot; P.append(o); return o
-        # base: triangle frame + floor plate
-        b('plate',(1.0,0.95,0.008),(0,-0.32,0.004),mm['rubber'],0.003)
-        for sx in (-1,1):
-            r=b('leg',(0.06,1.05,0.05),(sx*0.26,-0.30,0.03),rot=(0,0,math.radians(-sx*15)))
-        b('front',(1.15,0.06,0.05),(0,-0.80,0.03)); b('spine',(0.08,1.2,0.06),(0,-0.20,0.04),G)
-        # centre post
-        b('post',(0.11,0.15,2.02),(0,0.22,1.03),G)
-        b('postbase',(0.3,0.3,0.06),(0,0.25,0.03))
-        # curved top crossbar with end pulleys
+        def pul(loc,r=0.045,ax='y'):
+            w=cyl('pl',r,0.024,F,24); w.rotation_euler=(math.pi/2,0,0) if ax=='y' else (0,math.pi/2,0); w.location=loc; P.append(w)
+            h=cyl('plh',r*0.35,0.03,mm['steel'],16); h.rotation_euler=w.rotation_euler; h.location=loc; P.append(h)
+        # base: platform, spine, front and rear feet
+        b('plate',(0.62,0.40,0.045),(0,-0.62,0.0225),mm['rubber'],0.012)
+        b('spine',(0.08,1.30,0.06),(0,-0.08,0.045),G); b('front',(0.78,0.06,0.05),(0,-0.40,0.03)); b('rear',(0.80,0.07,0.05),(0,0.50,0.03))
+        # tower
+        b('post',(0.10,0.13,2.10),(0,0.24,1.06),G); b('posttop',(0.10,0.17,0.09),(0,0.20,2.09),G); b('postbase',(0.26,0.26,0.05),(0,0.26,0.05))
         s.top={}
-        pts=[(-0.74,0.20,2.02),(-0.4,0.20,2.11),(0,0.20,2.14),(0.4,0.20,2.11),(0.74,0.20,2.02)]
-        P.append(tube('topbar',pts,0.04,F))
+        P.append(tube('topbar',[(-0.66,0.10,2.02),(-0.4,0.14,2.12),(0,0.20,2.15),(0.4,0.14,2.12),(0.66,0.10,2.02)],0.036,F))
         for sx in (-1,1):
-            c=cyl('tcap',0.032,0.04,mm['steel'],16); c.rotation_euler=(0,math.pi/2,0); c.location=(sx*0.76,0.20,2.02); P.append(c)
-            w=cyl('tp',0.055,0.022,mm['steel'],24); w.rotation_euler=(math.pi/2,0,0); w.location=(sx*0.62,0.20,1.86); P.append(w)
-            b('tph',(0.03,0.03,0.12),(sx*0.62,0.20,1.95))
-            s.top[sx]=Vector((sx*0.62,0.20,1.80))
-        # small top pulleys feeding the rods (detail)
-        for sx in (-1,1):
-            w=cyl('tp2',0.045,0.02,mm['steel'],20); w.rotation_euler=(math.pi/2,0,0); w.location=(sx*0.28,0.20,1.70); P.append(w)
-        b('rodbar',(0.5,0.08,0.07),(0,0.30,1.62))
-        # chest-press arms with pulleys
+            c=cyl('tcap',0.030,0.04,RED,16); c.rotation_euler=(0,math.pi/2,0); c.location=(sx*0.67,0.10,2.015); P.append(c)
+            b('tph',(0.02,0.02,0.10),(sx*0.50,0.10,2.02)); pul((sx*0.50,0.10,1.94),0.05); s.top[sx]=Vector((sx*0.50,0.10,1.89))
+        # centre cross bar: grey arms that rise from the tower and turn outward
         s.mid={}
         for sx in (-1,1):
-            P.append(tube('arm',[(0,0.20,1.14),(sx*0.10,0.20,1.16),(sx*0.30,0.17,1.16),(sx*0.62,0.15,1.16)],0.03,F))
-            w=cyl('mp',0.045,0.02,mm['steel'],20); w.rotation_euler=(0,math.pi/2,0); w.location=(sx*0.42,0.15,1.08); P.append(w)
-            b('mph',(0.05,0.05,0.07),(sx*0.42,0.15,1.14))
-            s.mid[sx]=Vector((sx*0.42,0.15,1.04))
-        # lower bar (squat/curl bar) hanging + side bars like the photo
-        for sx in (-1,1): b('sidebar',(0.42,0.04,0.04),(sx*0.42,0.12,0.92),F)
-        # backrest: tall pad, red centre stripe
-        bk=b('back',(0.40,0.08,0.72),(0,0.07,0.98),mm['vinyl'],0.035)
-        st=b('stripe',(0.13,0.012,0.30),(0,0.027,0.80),RED,0.004)
-        b('backpost',(0.08,0.08,0.5),(0,0.15,0.60),G)
-        # seat + leg extension
-        b('seat',(0.38,0.36,0.09),(0,-0.14,0.50),mm['vinyl'],0.035)
-        b('seattab',(0.10,0.02,0.04),(0,0.03,0.53),RED,0.006)
-        b('seatpost',(0.08,0.08,0.45),(0,-0.10,0.25),G)
-        b('legpost',(0.06,0.06,0.42),(0,-0.36,0.27),F)
-        for sx in (-1,1):
-            r=cyl('roll',0.06,0.15,mm['rubber'],20); r.rotation_euler=(0,math.pi/2,0); r.location=(sx*0.09,-0.36,0.45); P.append(r)
-            r=cyl('roll2',0.055,0.14,mm['rubber'],20); r.rotation_euler=(0,math.pi/2,0); r.location=(sx*0.09,-0.40,0.11); P.append(r)
-        # low pulleys at the front corners
+            P.append(tube('arm',[(sx*0.05,0.24,0.62),(sx*0.10,0.23,0.95),(sx*0.13,0.22,1.10),(sx*0.24,0.21,1.13),(sx*0.62,0.20,1.13)],0.028,G))
+            c=cyl('acap',0.034,0.05,F,16); c.rotation_euler=(0,math.pi/2,0); c.location=(sx*0.63,0.20,1.13); P.append(c)
+            pul((sx*0.50,0.18,1.05),0.045,'x'); b('ph2',(0.03,0.03,0.07),(sx*0.50,0.19,1.09)); s.mid[sx]=Vector((sx*0.50,0.15,1.04))
+        # backrest
+        b('back',(0.32,0.075,0.66),(0,0.10,0.97),mm['vinyl'],0.035); b('stripe',(0.10,0.012,0.26),(0,0.060,0.82),RED,0.004)
+        b('rail',(0.07,0.07,0.42),(0,-0.12,0.27),G)
+        if seat:
+            b('seat',(0.36,0.38,0.085),(0,-0.14,0.505),mm['vinyl'],0.035)
+        else:
+            b('railtop',(0.09,0.12,0.03),(0,-0.12,0.485),G)
+        # squat pulleys, low on each side of the seat rail
         s.low={}
         for sx in (-1,1):
-            w=cyl('lp',0.045,0.02,mm['steel'],20); w.rotation_euler=(math.pi/2,0,math.radians(sx*20)); w.location=(sx*0.52,-0.74,0.14); P.append(w)
-            b('lph',(0.06,0.10,0.06),(sx*0.52,-0.76,0.08))
-            s.low[sx]=Vector((sx*0.52,-0.76,0.15))
-        # power rods behind the post
+            b('lph',(0.05,0.08,0.10),(sx*0.30,-0.40,0.08)); pul((sx*0.30,-0.44,0.14),0.045,'x'); s.low[sx]=Vector((sx*0.30,-0.475,0.165))
+            pul((sx*0.34,0.50,0.115),0.045); s.__dict__.setdefault('rear',{})[sx]=Vector((sx*0.345,0.50,0.15))
+        # power rods: five a side, all in the rod box behind the tower
+        b('rodbox',(0.20,0.14,0.12),(0,0.44,0.08),F,0.015)
         s.rods=[]
-        for i,x in enumerate((-0.10,-0.06,-0.02,0.02,0.06,0.10)):
-            y=0.36+(0.025 if i%2 else 0)
-            r=tube('rod',[(x,y,0.06),(x,y,0.6),(x,y,1.1),(x,y,1.58)],0.011,mm['rubber']); P.append(r); s.rods.append((r,x,y))
-            c=cyl('cap',0.017,0.035,RED,16); c.location=(x,y,1.60); P.append(c); s.rods.append((c,x,y))
-        s.parts=P
-    def bend(s,a):
-        for o,x,y in s.rods:
-            if o.type=='CURVE':
-                sp=o.data.splines[0]
-                for k,p in enumerate(sp.points):
-                    z=p.co[2]; f=(z/1.58)**2; p.co=(x,y-a*0.16*f,z-a*0.015*f,1)
-            else: o.location=(x,y-a*0.16,1.60-a*0.015)
+        for sx in (-1,1):
+            for i in range(s.N):
+                r=tube('rod',[(0,0,0.1*k) for k in range(9)],0.0105+0.0007*i,mm['rubber']); P.append(r)
+                c=cyl('cap',0.0165,0.04,mm['rubber'],16); P.append(c); s.rods.append((r,c,sx,i))
+        s.rc={sx:Cable('rc%d'%sx,mm['rubber']) for sx in (-1,1)}; s.fc={}
+        s.parts=P; s.bend(0.0)
+    def curve(s,sx,i,a):
+        th0=0.10+0.02*i; th1=0.16+0.95*a; n=24; x=sx*(0.022+0.013*i); y=0.44+0.012*(i%2); z=0.10; pts=[(x,y,z)]; ds=(s.L-0.02*i)/n
+        for k in range(n):
+            u=(k+0.5)/n; th=th0+th1*(1-(1-u)**2); x+=sx*math.sin(th)*ds; z+=math.cos(th)*ds; pts.append((x,y,z))
+        return pts,th0+th1
+    def bend(s,a,used=None):
+        """a 0..1: how far the cables are pulled. used: which pulley set the cable runs to ('top','mid','low')"""
+        tips={}
+        for r,c,sx,i in s.rods:
+            pts,th=s.curve(sx,i,a); sp=r.data.splines[0]
+            for k,p in enumerate(sp.points): p.co=(*pts[k*3],1)
+            c.matrix_world=Matrix.LocRotScale(Vector(pts[-1]),Vector((sx*math.sin(th),0,math.cos(th))).to_track_quat('Z','Y'),Vector((1,1,1)))
+            if i==s.N-1: tips[sx]=Vector(pts[-2])
+        for sx in (-1,1):
+            s.rc[sx].set(tips[sx],s.rear[sx])
+            if used:
+                if sx not in s.fc: s.fc[sx]=Cable('fc%d'%sx,s.mm['rubber'])
+                s.fc[sx].set(s.rear[sx],{'top':s.top,'mid':s.mid,'low':s.low}[used][sx]+Vector((0,0.03,0)))
 class LatBar2:
     """bar with angled ends; origin = centre; ends drop down. grip(sx,w) gives grip point"""
     def __init__(s,mm):

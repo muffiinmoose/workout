@@ -177,7 +177,7 @@ class BarbellSquat(BB):
     def P(s,t,B):
         P=squat_hips(t); P['foot']=squat_feet(0.22,15); P['clav']={'L':(0.12,-0.12),'R':(0.12,-0.12)}
         z=B.H['upperarm01.L'].z+0.01
-        P['hand']={S:dict(space='chest',grip=(sg*0.42,0.07,z),fing=(0,0.25,1),palm=(0,-1,0.3),pole=(sg*0.25,0.6,-1),curl=0.95) for S,sg in SIDES}
+        P['hand']={S:dict(space='chest',grip=(sg*0.37,0.065,z),fing=(sg*0.25,0.25,1),palm=(0,-1,0.3),pole=(sg*0.25,0.75,-1),curl=0.95,wr=(-6,24,16)) for S,sg in SIDES}
         return P
 @ex('x_bbrdl')
 class BarbellRDL(BB):
@@ -245,7 +245,7 @@ class Kickback(DBs):
     def P(s,t,B):
         P=hinge_root(B,0.95,knee=0.08,back=0.06); P.update(flex=0.05,neck=-0.45,foot=squat_feet(0.15,6),clav={'L':(-0.05,0.12),'R':(-0.05,0.12)})
         sh,T=shoulders(B,P); root=T['root']@B.H['spine05']; mid=(sh['L']+sh['R'])/2; dn=(root-mid).normalized()
-        ph=lerp(0.05,1.0,t); hands={}
+        ph=lerp(-0.42,1.0,t); hands={}
         for S,sg in SIDES:
             el=sh[S]+dn*(B.L[S]['a']-0.01)+Vector((sg*0.03,0,0.02))
             d=(Vector((0,0,-1))*(1-ph)+dn*ph).normalized()
@@ -433,7 +433,7 @@ class WallBall:
         sh,T=shoulders(B,P); mid=(sh['L']+sh['R'])/2
         c0=T['spine01']@Vector((0,-0.33,1.40)); c1=mid+Vector((0,-0.10,0.60))
         c=c0.lerp(c1,t)+Vector((0,-0.08*math.sin(math.pi*t),0)); s.c=c
-        P['hand']={S:dict(grip=c+Vector((sg*0.135,0.02,-0.03)),fing=lerp((0,-0.4,1),(0,-0.1,1),t),palm=(-sg,0,0.25),pole=lerp((sg*0.5,0.1,-1),(sg,0.2,-0.3),t),curl=0.55) for S,sg in SIDES}
+        P['hand']={S:dict(grip=c+Vector((sg*0.135,0.02,-0.03)),fing=lerp((0,-0.4,1),(0,-0.1,1),t),palm=(-sg,0,0.25),pole=lerp((sg*0.5,0.1,-1),(sg*0.9,-0.25,-0.8),t),curl=0.55) for S,sg in SIDES}
         return P
     def update(s,t,T,ctx): s.ball.location=s.c
 @ex('x_jj')
