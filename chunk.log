@@ -1,0 +1,15 @@
+b2 67 KB anim 11 KB still
+m b2 420s
+x_bbpress 54 KB anim 8 KB still
+m x_bbpress 365s
+x_calf 72 KB anim 6 KB still
+m x_calf 358s
+x_goblet 88 KB anim 9 KB still
+m x_goblet 375s
+x_kickback 57 KB anim 8 KB still
+m x_kickback 426s
+x_slbridge 93 KB anim 10 KB still
+m x_slbridge 419s
+bpy                5.3.1
+numpy              2.5.5
+pillow             13.0.0
