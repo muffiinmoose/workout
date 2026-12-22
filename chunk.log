@@ -1,0 +1,17 @@
+a4 147 KB anim 14 KB still
+f a4 400s
+b5t 157 KB anim 19 KB still
+f b5t 340s
+x_bbthrust 107 KB anim 13 KB still
+f x_bbthrust 374s
+x_dbbench 89 KB anim 12 KB still
+f x_dbbench 444s
+x_hollow 106 KB anim 8 KB still
+f x_hollow 330s
+x_plank 129 KB anim 10 KB still
+f x_plank 329s
+x_superman 94 KB anim 9 KB still
+f x_superman 351s
+bpy                5.3.1
+numpy              2.5.5
+pillow             13.0.0
