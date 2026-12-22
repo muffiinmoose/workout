@@ -4,13 +4,14 @@ cd "$(dirname "$0")"
 npm init -y > /dev/null
 npm install --no-audit --no-fund @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capacitor/local-notifications@8 @capgo/capacitor-health@8 @capacitor-community/text-to-speech@8 @capacitor/filesystem@8 @capacitor/haptics@8 @capacitor/share@8
 mkdir -p www
-cp -r ../index.html ../foods.js ../manifest.webmanifest ../icon-192.png ../icon-512.png ../privacypolicy.html ../img ../anim ../fonts www/
+cp -r ../index.html ../foods.js ../fooddb.js ../vendor ../manifest.webmanifest ../icon-192.png ../icon-512.png ../privacypolicy.html ../img ../anim ../fonts www/
 npx cap add android
 sed -i 's/minSdkVersion = [0-9]*/minSdkVersion = 26/' android/variables.gradle
 grep -n 'SdkVersion' android/variables.gradle
 npx cap sync android
 M=android/app/src/main/AndroidManifest.xml
 sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />#' $M
+sed -i 's#<application#<uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <application#' $M
 sed -i 's#<application#<queries><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>\n    <application#' $M
 R=android/app/src/main/res
 cp -r res/* $R/

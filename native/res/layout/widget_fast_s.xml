@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/f_root" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:gravity="center" android:padding="5dp" android:background="@drawable/widget_bg_ember">
+    android:orientation="vertical" android:gravity="center" android:padding="5dp" android:background="@drawable/widget_bg">
     <TextView android:id="@+id/f_lbl" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Fast"
-        android:textColor="#E6FFFFFF" android:textSize="9sp" android:textStyle="bold" android:maxLines="1"/>
+        android:textColor="#FF9D5C" android:textSize="9sp" android:textStyle="bold" android:maxLines="1"/>
     <Chronometer android:id="@+id/f_time" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:textColor="#FFFFFF" android:textSize="13sp" android:fontFamily="sans-serif-black" android:maxLines="1"/>
+        android:textColor="#FF7A3D" android:textSize="13sp" android:fontFamily="sans-serif-black" android:maxLines="1"/>
     <ProgressBar android:id="@+id/f_prog" style="@android:style/Widget.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="4dp"
         android:layout_marginTop="3dp" android:layout_marginStart="4dp" android:layout_marginEnd="4dp" android:max="100" android:progressDrawable="@drawable/widget_progress"/>
 </LinearLayout>

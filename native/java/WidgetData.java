@@ -24,16 +24,8 @@ final class WidgetData {
         try { return json == null ? null : new JSONObject(json); } catch (Exception e) { return null; }
     }
 
-    static int background(JSONObject d) {
-        switch (d == null ? "" : d.optString("theme")) {
-            case "berry": return R.drawable.widget_bg_berry;
-            case "ocean": return R.drawable.widget_bg_ocean;
-            case "forest": return R.drawable.widget_bg_forest;
-            case "violet": return R.drawable.widget_bg_violet;
-            case "gold": return R.drawable.widget_bg_gold;
-            default: return R.drawable.widget_bg_ember;
-        }
-    }
+    /** Same look for everyone: orange on a black gradient. */
+    static int background(JSONObject d) { return R.drawable.widget_bg; }
 
     static PendingIntent open(Context c, String go, int code) {
         Intent i = new Intent(c, MainActivity.class);

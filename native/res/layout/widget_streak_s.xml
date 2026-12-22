@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/s_root" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:gravity="center" android:padding="4dp" android:background="@drawable/widget_bg_ember">
+    android:orientation="vertical" android:gravity="center" android:padding="4dp" android:background="@drawable/widget_bg">
     <TextView android:id="@+id/s_big" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0"
-        android:textColor="#FFFFFF" android:textSize="24sp" android:fontFamily="sans-serif-black" android:includeFontPadding="false"/>
+        android:textColor="#FF7A3D" android:textSize="24sp" android:fontFamily="sans-serif-black" android:includeFontPadding="false"/>
     <TextView android:id="@+id/s_bigl" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="wk streak"
-        android:textColor="#E6FFFFFF" android:textSize="9sp" android:textStyle="bold" android:maxLines="1"/>
+        android:textColor="#FF9D5C" android:textSize="9sp" android:textStyle="bold" android:maxLines="1"/>
 </LinearLayout>
