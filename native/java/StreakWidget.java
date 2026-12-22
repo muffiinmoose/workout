@@ -26,7 +26,8 @@ public class StreakWidget extends AppWidgetProvider {
     static RemoteViews build(Context c, boolean small) {
         RemoteViews v = new RemoteViews(c.getPackageName(), small ? R.layout.widget_streak_s : R.layout.widget_streak);
         JSONObject d = WidgetData.read(c);
-        v.setInt(R.id.s_root, "setBackgroundResource", WidgetData.background(d));
+        if (small) WidgetData.paint(v, d, R.id.s_root, new int[]{R.id.s_big}, new int[]{R.id.s_bigl}, 0);
+        else WidgetData.paint(v, d, R.id.s_root, new int[]{R.id.s_big, R.id.s_a, R.id.s_b}, new int[]{R.id.s_hd, R.id.s_bigl}, 0);
         JSONObject s = d == null ? null : d.optJSONObject("streak");
         int lw = s == null ? 0 : s.optInt("lw");
         v.setTextViewText(R.id.s_big, String.valueOf(lw));

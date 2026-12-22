@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.SizeF;
@@ -24,8 +25,30 @@ final class WidgetData {
         try { return json == null ? null : new JSONObject(json); } catch (Exception e) { return null; }
     }
 
-    /** Same look for everyone: orange on a black gradient. */
-    static int background(JSONObject d) { return R.drawable.widget_bg; }
+    /** The app's colour theme on a black gradient: main text, small text, background, button. */
+    private static int[] theme(JSONObject d) {
+        switch (d == null ? "" : d.optString("theme")) {
+            case "berry": return new int[]{0xFFFF6A98, 0xFFFF9DBB, R.drawable.widget_bg_berry, R.drawable.widget_pill_berry};
+            case "ocean": return new int[]{0xFF4DB4FF, 0xFF8CDDFF, R.drawable.widget_bg_ocean, R.drawable.widget_pill_ocean};
+            case "forest": return new int[]{0xFF5FD68B, 0xFFB8E86A, R.drawable.widget_bg_forest, R.drawable.widget_pill_forest};
+            case "violet": return new int[]{0xFFB18AFF, 0xFFD0B0FF, R.drawable.widget_bg_violet, R.drawable.widget_pill_violet};
+            case "gold": return new int[]{0xFFFFB52E, 0xFFFFD66B, R.drawable.widget_bg_gold, R.drawable.widget_pill_gold};
+            default: return new int[]{0xFFFF7A3D, 0xFFFF9D5C, R.drawable.widget_bg, R.drawable.widget_pill};
+        }
+    }
+
+    /** Colours a widget to match the theme picked in the app. A button or bars may be left out. */
+    static void paint(RemoteViews v, JSONObject d, int root, int[] main, int[] small, int button, int... bars) {
+        int[] t = theme(d);
+        v.setInt(root, "setBackgroundResource", t[2]);
+        for (int id : main) v.setTextColor(id, t[0]);
+        for (int id : small) v.setTextColor(id, t[1]);
+        if (button != 0) v.setInt(button, "setBackgroundResource", t[3]);
+        if (Build.VERSION.SDK_INT >= 31) for (int id : bars) {
+            v.setColorStateList(id, "setProgressTintList", ColorStateList.valueOf(t[0]));
+            v.setColorStateList(id, "setProgressBackgroundTintList", ColorStateList.valueOf(t[0]));
+        }
+    }
 
     static PendingIntent open(Context c, String go, int code) {
         Intent i = new Intent(c, MainActivity.class);

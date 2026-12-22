@@ -34,7 +34,8 @@ public class RecompWidget extends AppWidgetProvider {
         RemoteViews v = new RemoteViews(c.getPackageName(), small ? R.layout.widget_recomp_s : R.layout.widget_recomp);
         JSONObject d = WidgetData.read(c);
         boolean canStart = false;
-        v.setInt(R.id.w_root, "setBackgroundResource", WidgetData.background(d));
+        if (small) WidgetData.paint(v, d, R.id.w_root, new int[]{R.id.w_title}, new int[]{R.id.w_sub}, 0);
+        else WidgetData.paint(v, d, R.id.w_root, new int[]{R.id.w_title, R.id.w_v1, R.id.w_v2, R.id.w_v3}, new int[]{R.id.w_week, R.id.w_sub, R.id.w_l1, R.id.w_l2, R.id.w_l3}, R.id.w_btn, R.id.w_p1, R.id.w_p2, R.id.w_p3);
         try {
             if (d != null) {
                 String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());

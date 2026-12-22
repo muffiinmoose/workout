@@ -37,7 +37,8 @@ public class FastWidget extends AppWidgetProvider {
     static RemoteViews build(Context c, boolean small) {
         RemoteViews v = new RemoteViews(c.getPackageName(), small ? R.layout.widget_fast_s : R.layout.widget_fast);
         JSONObject d = WidgetData.read(c);
-        v.setInt(R.id.f_root, "setBackgroundResource", WidgetData.background(d));
+        if (small) WidgetData.paint(v, d, R.id.f_root, new int[]{R.id.f_time}, new int[]{R.id.f_lbl}, 0, R.id.f_prog);
+        else WidgetData.paint(v, d, R.id.f_root, new int[]{R.id.f_time}, new int[]{R.id.f_lbl, R.id.f_sub}, R.id.f_btn, R.id.f_prog);
         JSONObject f = d == null ? null : d.optJSONObject("fast");
         long now = System.currentTimeMillis();
         if (f != null && f.optBoolean("active")) {
