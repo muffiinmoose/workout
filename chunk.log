@@ -1,0 +1,17 @@
+a1 92 KB anim 10 KB still
+f a1 139s
+b3 179 KB anim 18 KB still
+f b3 157s
+x_bbrdl 94 KB anim 10 KB still
+f x_bbrdl 142s
+x_carry 80 KB anim 7 KB still
+f x_carry 121s
+x_hang 168 KB anim 12 KB still
+f x_hang 145s
+x_kneepu 113 KB anim 12 KB still
+f x_kneepu 184s
+x_slrdl 86 KB anim 9 KB still
+f x_slrdl 143s
+bpy                5.3.1
+numpy              2.5.5
+pillow             13.0.0
